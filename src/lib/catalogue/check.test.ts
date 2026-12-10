@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { satisfiesMatchWords } from "@/lib/evidence/support";
 import { loadCatalogue } from "./catalogue";
 import {
   checkCandidates,
@@ -8,6 +9,7 @@ import {
   checkProductValues,
   checkWidth,
   findOption,
+  optionsFor,
   type ProductValues,
 } from "./check";
 
@@ -42,6 +44,52 @@ describe("catalogue file", () => {
 
   it("rejects a broken catalogue file", () => {
     expect(() => loadCatalogue({ sizes: {} })).toThrow();
+  });
+});
+
+describe("catalogue match words", () => {
+  const fields = ["paintColour", "stoneTop", "basin", "taps", "waste", "partner"] as const;
+  const GENERIC = ["wall", "marble", "green", "grey", "navy", "white", "black", "pink", "basin", "mixer", "waste", "tap", "taps"];
+
+  it("never uses 'wall' or 'marble' as a match word", () => {
+    for (const field of fields) {
+      for (const option of optionsFor(field)) {
+        const alternatives = option.match_words.flatMap((w) => w.split("|").map((a) => a.trim().toLowerCase()));
+        expect(alternatives).not.toContain("wall");
+        expect(alternatives).not.toContain("marble");
+      }
+    }
+  });
+
+  it("every option needs at least one word that isn't generic", () => {
+    for (const field of fields) {
+      for (const option of optionsFor(field)) {
+        const specific = option.match_words.some((w) =>
+          w.split("|").every((a) => !GENERIC.includes(a.trim().toLowerCase())),
+        );
+        expect(specific, `${option.name} relies only on generic words`).toBe(true);
+      }
+    }
+  });
+
+  it("every option's own name satisfies its match words", () => {
+    for (const field of fields) {
+      for (const option of optionsFor(field)) {
+        expect(satisfiesMatchWords(option.match_words, [option.name]), option.name).toBe(true);
+      }
+    }
+  });
+
+  it("no option's name satisfies another option's match words (the words tell options apart)", () => {
+    for (const field of fields) {
+      const options = optionsFor(field);
+      for (const a of options) {
+        for (const b of options) {
+          if (a === b) continue;
+          expect(satisfiesMatchWords(a.match_words, [b.name]), `"${b.name}" would confirm ${a.name}`).toBe(false);
+        }
+      }
+    }
   });
 });
 

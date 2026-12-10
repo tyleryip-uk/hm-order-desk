@@ -1,44 +1,45 @@
 {
   "_note": "Fictional catalogue for the Hollins & Marsh prototype. Prices are illustrative, in GBP, excluding VAT.",
+  "_match_words_note": "match_words: words the customer must use for a value to be confirmed. Every entry is required; '|' separates alternatives (any one will do). Matching ignores case and treats hyphens as spaces, so 'sit on' also matches 'sit-on'. Never use a generic word on its own (e.g. 'wall', 'marble', or a colour such as 'green').",
   "sizes": {
     "width_mm": { "min": 500, "max": 1800, "step": 50 },
     "height_mm": { "options": [450, 500, 550, 600] },
     "depth_mm": { "options": [400, 460, 520] }
   },
   "paint_colours": [
-    { "code": "PC-CHALK", "name": "Chalk White" },
-    { "code": "PC-HERON", "name": "Heron Grey" },
-    { "code": "PC-SLATE", "name": "Slate Navy" },
-    { "code": "PC-LICHEN", "name": "Lichen Green" },
-    { "code": "PC-FOREST", "name": "Forest Green" },
-    { "code": "PC-CLAY", "name": "Clay Pink" },
-    { "code": "PC-INK", "name": "Ink Black" }
+    { "code": "PC-CHALK", "name": "Chalk White", "match_words": ["chalk"] },
+    { "code": "PC-HERON", "name": "Heron Grey", "match_words": ["heron"] },
+    { "code": "PC-SLATE", "name": "Slate Navy", "match_words": ["slate"] },
+    { "code": "PC-LICHEN", "name": "Lichen Green", "match_words": ["lichen"] },
+    { "code": "PC-FOREST", "name": "Forest Green", "match_words": ["forest"] },
+    { "code": "PC-CLAY", "name": "Clay Pink", "match_words": ["clay"] },
+    { "code": "PC-INK", "name": "Ink Black", "match_words": ["ink"] }
   ],
   "stone_tops": [
-    { "code": "ST-CARRARA", "name": "Carrara Marble", "price_per_m": 420 },
-    { "code": "ST-NERO", "name": "Nero Marquina Marble", "price_per_m": 480 },
-    { "code": "ST-ARABESCATO", "name": "Arabescato Marble", "price_per_m": 560 },
-    { "code": "ST-QUARTZ-WHITE", "name": "White Quartz", "price_per_m": 350 },
-    { "code": "ST-TERRAZZO", "name": "Grey Terrazzo", "price_per_m": 390 }
+    { "code": "ST-CARRARA", "name": "Carrara Marble", "price_per_m": 420, "match_words": ["carrara"] },
+    { "code": "ST-NERO", "name": "Nero Marquina Marble", "price_per_m": 480, "match_words": ["nero|marquina"] },
+    { "code": "ST-ARABESCATO", "name": "Arabescato Marble", "price_per_m": 560, "match_words": ["arabescato"] },
+    { "code": "ST-QUARTZ-WHITE", "name": "White Quartz", "price_per_m": 350, "match_words": ["quartz"] },
+    { "code": "ST-TERRAZZO", "name": "Grey Terrazzo", "price_per_m": 390, "match_words": ["terrazzo"] }
   ],
   "basins": [
-    { "code": "BA-OVAL-UNDER", "name": "Oval Undermount Basin", "price": 180 },
-    { "code": "BA-RECT-UNDER", "name": "Rectangular Undermount Basin", "price": 195 },
-    { "code": "BA-ROUND-SIT", "name": "Round Sit-on Basin", "price": 220 },
-    { "code": "BA-DOUBLE-UNDER", "name": "Double Undermount Basins", "price": 360, "min_width_mm": 1200 }
+    { "code": "BA-OVAL-UNDER", "name": "Oval Undermount Basin", "price": 180, "match_words": ["oval", "undermount|under mount|undercounter|under counter"] },
+    { "code": "BA-RECT-UNDER", "name": "Rectangular Undermount Basin", "price": 195, "match_words": ["rectangular|rectangle", "undermount|under mount|undercounter|under counter"] },
+    { "code": "BA-ROUND-SIT", "name": "Round Sit-on Basin", "price": 220, "match_words": ["round", "sit on|countertop|vessel"] },
+    { "code": "BA-DOUBLE-UNDER", "name": "Double Undermount Basins", "price": 360, "min_width_mm": 1200, "match_words": ["double|two basins"] }
   ],
   "taps": [
-    { "code": "TP-DECK-CHROME", "name": "Deck Mixer, Chrome", "price": 160 },
-    { "code": "TP-DECK-BRASS", "name": "Deck Mixer, Brushed Brass", "price": 210 },
-    { "code": "TP-WALL-CHROME", "name": "Wall-mounted Mixer, Chrome", "price": 240 },
-    { "code": "TP-WALL-BRASS", "name": "Wall-mounted Mixer, Brushed Brass", "price": 290 },
-    { "code": "TP-WALL-BLACK", "name": "Wall-mounted Mixer, Matt Black", "price": 270 }
+    { "code": "TP-DECK-CHROME", "name": "Deck Mixer, Chrome", "price": 160, "match_words": ["deck|deck mounted|basin mixer", "chrome"] },
+    { "code": "TP-DECK-BRASS", "name": "Deck Mixer, Brushed Brass", "price": 210, "match_words": ["deck|deck mounted|basin mixer", "brass"] },
+    { "code": "TP-WALL-CHROME", "name": "Wall-mounted Mixer, Chrome", "price": 240, "match_words": ["wall mounted|wall hung|wall mount", "chrome"] },
+    { "code": "TP-WALL-BRASS", "name": "Wall-mounted Mixer, Brushed Brass", "price": 290, "match_words": ["wall mounted|wall hung|wall mount", "brass"] },
+    { "code": "TP-WALL-BLACK", "name": "Wall-mounted Mixer, Matt Black", "price": 270, "match_words": ["wall mounted|wall hung|wall mount", "black"] }
   ],
   "wastes": [
-    { "code": "WS-CLICK-CHROME", "name": "Click-clack Waste, Chrome", "price": 35 },
-    { "code": "WS-CLICK-BRASS", "name": "Click-clack Waste, Brushed Brass", "price": 45 },
-    { "code": "WS-CLICK-BLACK", "name": "Click-clack Waste, Matt Black", "price": 42 },
-    { "code": "WS-SLOTTED-CHROME", "name": "Slotted Waste, Chrome", "price": 30 }
+    { "code": "WS-CLICK-CHROME", "name": "Click-clack Waste, Chrome", "price": 35, "match_words": ["click clack|pop up|push button", "chrome"] },
+    { "code": "WS-CLICK-BRASS", "name": "Click-clack Waste, Brushed Brass", "price": 45, "match_words": ["click clack|pop up|push button", "brass"] },
+    { "code": "WS-CLICK-BLACK", "name": "Click-clack Waste, Matt Black", "price": 42, "match_words": ["click clack|pop up|push button", "black"] },
+    { "code": "WS-SLOTTED-CHROME", "name": "Slotted Waste, Chrome", "price": 30, "match_words": ["slotted"] }
   ],
   "cabinet_pricing": {
     "_note": "Illustrative: base price plus price per 100 mm of width above 600 mm.",
@@ -46,7 +47,7 @@
     "per_100mm_over_600": 85
   },
   "partners": [
-    { "code": "PT-HART", "name": "Hart Interiors", "commission_pct": 10 },
-    { "code": "PT-NORTHBUILD", "name": "Northbuild Renovations", "commission_pct": 7.5 }
+    { "code": "PT-HART", "name": "Hart Interiors", "commission_pct": 10, "match_words": ["hart"] },
+    { "code": "PT-NORTHBUILD", "name": "Northbuild Renovations", "commission_pct": 7.5, "match_words": ["northbuild"] }
   ]
 }

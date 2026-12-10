@@ -6,7 +6,12 @@
 import { z } from "zod";
 import rawCatalogue from "../../../data/catalogue.json";
 
-const option = z.object({ code: z.string().min(1), name: z.string().min(1) });
+const option = z.object({
+  code: z.string().min(1),
+  name: z.string().min(1),
+  /** Words the customer must use for this option to be confirmed; "|" separates alternatives. */
+  match_words: z.array(z.string().min(1)).min(1),
+});
 
 const catalogueSchema = z.object({
   sizes: z.object({

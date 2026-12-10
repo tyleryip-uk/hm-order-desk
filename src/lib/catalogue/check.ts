@@ -41,6 +41,19 @@ const OPTION_WORDS: Record<OptionField, string> = {
 
 const OK: CheckResult = { ok: true };
 
+/** Plain word for an option field, e.g. "paint colour". */
+export function optionWord(field: OptionField): string {
+  return OPTION_WORDS[field];
+}
+
+/** All catalogue options for a field, in catalogue order. */
+export function optionsFor(
+  field: OptionField,
+  cat: Catalogue = defaultCatalogue,
+): (CatalogueOption & { min_width_mm?: number })[] {
+  return cat[OPTION_LISTS[field]];
+}
+
 /** Finds a catalogue option by its exact name or code (ignoring case, spacing, dash and quote styles). */
 export function findOption(
   field: OptionField,
@@ -49,8 +62,9 @@ export function findOption(
 ): (CatalogueOption & { min_width_mm?: number }) | null {
   const wanted = normaliseText(value);
   if (wanted === "") return null;
-  const options: (CatalogueOption & { min_width_mm?: number })[] = cat[OPTION_LISTS[field]];
-  return options.find((o) => normaliseText(o.name) === wanted || normaliseText(o.code) === wanted) ?? null;
+  return (
+    optionsFor(field, cat).find((o) => normaliseText(o.name) === wanted || normaliseText(o.code) === wanted) ?? null
+  );
 }
 
 export function checkOption(field: OptionField, value: string, cat: Catalogue = defaultCatalogue): CheckResult {

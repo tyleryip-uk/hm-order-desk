@@ -42,6 +42,12 @@ will trust and actually use." Every design decision should serve that.
 2. **Catalogue check.** Values must match `data/catalogue.json` (allowed sizes, paint colours,
    stone tops, basins, taps, wastes). Ambiguous wording ("the dark green one") must not be guessed:
    mark it `conflict` or `missing` and list the candidate options.
+   - **The customer's words must support the value.** Each catalogue option has `match_words`;
+     all of them (any `|` alternative) must appear as whole words in the field's *customer*
+     quotes (hyphens count as spaces). Staff quotes never count. If words are missing, or they
+     also fit another option, the field is `conflict` with candidates. Sizes need the number in
+     a customer quote. Generic words ("wall", "marble", colour words like "green") are never
+     match words on their own.
 3. **Latest decision wins, but show the history.** If a customer changes their mind, use the latest
    value and show the earlier one, marked as `conflict` until a person approves.
 4. **Nothing happens automatically.** The app never sends messages to customers and never writes to
