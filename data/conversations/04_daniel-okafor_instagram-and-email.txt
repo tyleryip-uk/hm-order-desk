@@ -1,0 +1,30 @@
+Channel: Instagram DM, then email
+Customer: Daniel Okafor (fictional), referred by a partner (Hart Interiors)
+Expected outcome: spec spread across two channels; one value not in the catalogue ("gold taps"); partner referral recorded for commission
+
+---
+Instagram DM
+
+[25/11/2026 21:14] daniel.okafor.home: Hey! Our designer at Hart Interiors recommended you 🙌
+[25/11/2026 21:14] daniel.okafor.home: Looking for a 900mm vanity in Ink Black, 600 high, 460 deep
+[25/11/2026 21:15] daniel.okafor.home: with gold taps if you do them?
+[26/11/2026 09:30] hollinsmarsh: Hi Daniel, thanks for reaching out, and say hi to Hart Interiors! We don't do gold, but our Brushed Brass finish is very close. Could you email the rest of the details to orders@hollinsmarsh.example so we keep everything in one place?
+
+---
+Email
+
+From: Daniel Okafor <daniel.okafor@example.com>
+To: orders@hollinsmarsh.example
+Date: Thu, 26 Nov 2026 19:22
+Subject: Vanity – from Instagram (Hart Interiors referral)
+
+Hi,
+
+Following up from Instagram. Brushed brass sounds good for the taps – wall-mounted please.
+Stone top: Grey Terrazzo. Basin: Rectangular Undermount Basin.
+Not sure about the waste, what do most people go for with brass taps?
+
+Delivery to our new flat in Leeds, ideally in the week of 18 January.
+
+Cheers,
+Daniel

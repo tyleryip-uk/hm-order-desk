@@ -1,0 +1,112 @@
+/**
+ * The order spec: what the customer has chosen, with the evidence behind each choice.
+ *
+ * The model proposes values; our own code (catalogue check, evidence check and
+ * status logic) decides each field's final status.
+ */
+
+export const FIELD_STATUSES = ["confirmed", "missing", "conflict", "unverified"] as const;
+export type FieldStatus = (typeof FIELD_STATUSES)[number];
+
+export type Sender = "customer" | "staff";
+
+export const CHANNELS = ["Email", "WhatsApp", "Instagram", "Phone"] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+/** One quote from the conversation that supports a value. */
+export interface Evidence {
+  /** Exact words from the message (see normaliseText for what may differ). */
+  quote: string;
+  /** Id of the message the quote comes from, e.g. "m3". */
+  messageId: string;
+  /** When that message was sent, as "YYYY-MM-DDTHH:mm" (UK local time). */
+  timestamp: string;
+  /** Who sent it. A field needs at least one customer quote; staff quotes are supporting context only. */
+  sender: Sender;
+}
+
+/** An earlier value the customer later changed. */
+export interface PastValue<T> {
+  value: T;
+  evidence: Evidence[];
+}
+
+export interface SpecField<T> {
+  /** The latest value, or null if the customer hasn't decided. */
+  value: T | null;
+  status: FieldStatus;
+  /** Every quote must pass the evidence check. */
+  evidence: Evidence[];
+  /** Possible catalogue options when the customer's wording is ambiguous. */
+  candidates: T[];
+  /** Earlier values, oldest first, when the customer changed their mind. */
+  history: PastValue<T>[];
+  /** Plain-English reasons staff need to look at this field. */
+  problems: string[];
+}
+
+/**
+ * Product choices. Paint colour, stone top, basin, taps and waste hold the catalogue
+ * name exactly as it appears in the sheet (e.g. "Heron Grey"), or the customer's own
+ * wording when it doesn't match the catalogue (that field is then never confirmed).
+ */
+export interface ProductSpec {
+  widthMm: SpecField<number>;
+  heightMm: SpecField<number>;
+  depthMm: SpecField<number>;
+  paintColour: SpecField<string>;
+  stoneTop: SpecField<string>;
+  basin: SpecField<string>;
+  taps: SpecField<string>;
+  waste: SpecField<string>;
+}
+
+export type ProductField = keyof ProductSpec;
+
+export const PRODUCT_FIELDS: readonly ProductField[] = [
+  "widthMm",
+  "heightMm",
+  "depthMm",
+  "paintColour",
+  "stoneTop",
+  "basin",
+  "taps",
+  "waste",
+];
+
+/** Labels staff see, matching the Google Sheet column names. */
+export const PRODUCT_FIELD_LABELS: Record<ProductField, string> = {
+  widthMm: "Width (mm)",
+  heightMm: "Height (mm)",
+  depthMm: "Depth (mm)",
+  paintColour: "Paint colour",
+  stoneTop: "Stone top",
+  basin: "Basin",
+  taps: "Taps",
+  waste: "Waste",
+};
+
+/** Order details that aren't product choices but belong in the sheet. */
+export interface OrderDetails {
+  customer: string;
+  /** First contact channel. */
+  channel: Channel | null;
+  /** Referring partner, used for commission. */
+  partner: SpecField<string>;
+  /** Town only in the prototype. */
+  deliveryTown: SpecField<string>;
+  /** Customer's wording, e.g. "the week of 18 January". */
+  deliveryWeek: SpecField<string>;
+  /** Extra details for the Notes column, e.g. "Taps x2". */
+  notes: string[];
+}
+
+export interface OrderSpec {
+  product: ProductSpec;
+  details: OrderDetails;
+}
+
+/** A field with nothing decided yet. */
+export function emptyField<T>(): SpecField<T> {
+  return { value: null, status: "missing", evidence: [], candidates: [], history: [], problems: [] };
+}

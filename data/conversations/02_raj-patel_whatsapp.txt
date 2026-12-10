@@ -1,0 +1,17 @@
+Channel: WhatsApp (chat export)
+Customer: Raj Patel (fictional)
+Expected outcome: taps and waste missing; paint colour ambiguous ("dark green" matches two colours)
+
+---
+[18/11/2026, 08:47:03] Raj Patel: Hi, saw your vanity on Instagram, the green one with the brass taps 😍
+[18/11/2026, 08:47:41] Raj Patel: we need one for our ensuite, it's a small room
+[18/11/2026, 09:15:20] Hollins & Marsh: Hi Raj, thanks for getting in touch! What width is the space, and do you know which colour you'd like?
+[18/11/2026, 12:31:09] Raj Patel: width is 700mm, we measured twice lol
+[18/11/2026, 12:31:30] Raj Patel: colour wise the dark green one from your post
+[18/11/2026, 12:32:02] Raj Patel: height 500 and depth 400 because the door swings in
+[18/11/2026, 12:33:48] Hollins & Marsh: Great, thanks. For a small ensuite a Round Sit-on Basin or an Oval Undermount Basin both work well. Any preference on the stone top?
+[18/11/2026, 19:02:15] Raj Patel: my wife likes the Nero Marquina Marble
+[18/11/2026, 19:02:40] Raj Patel: and the round sit on basin please
+[18/11/2026, 19:03:11] Raj Patel: will check with her about the taps and let you know 👍
+[22/11/2026, 10:20:55] Raj Patel: sorry for the delay, busy week. any idea how long it takes to make?
+[22/11/2026, 10:41:02] Hollins & Marsh: No problem! Usually 4–6 weeks from confirmed order. We just need your taps and waste choice to quote.

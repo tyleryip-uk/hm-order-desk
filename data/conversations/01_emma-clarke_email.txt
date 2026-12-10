@@ -1,0 +1,48 @@
+Channel: Email
+Customer: Emma Clarke (fictional)
+Expected outcome: complete spec, ready to quote
+
+---
+From: Emma Clarke <emma.clarke@example.com>
+To: orders@hollinsmarsh.example
+Date: Mon, 16 Nov 2026 09:12
+Subject: Vanity unit for our main bathroom
+
+Hello,
+
+We loved your stand at the home show. We'd like a vanity unit for our main bathroom.
+The space is 1000mm wide. Standard height and depth are fine – what do you recommend?
+
+Thanks,
+Emma
+
+---
+From: Hollins & Marsh <orders@hollinsmarsh.example>
+To: Emma Clarke
+Date: Mon, 16 Nov 2026 11:40
+Subject: Re: Vanity unit for our main bathroom
+
+Hi Emma,
+
+Thank you! For a main bathroom most customers choose 550mm high and 460mm deep.
+Could you let us know your paint colour, stone top, basin, taps and waste? Our catalogue is attached.
+
+Best wishes,
+Hollins & Marsh
+
+---
+From: Emma Clarke <emma.clarke@example.com>
+To: orders@hollinsmarsh.example
+Date: Tue, 17 Nov 2026 20:05
+Subject: Re: Vanity unit for our main bathroom
+
+Perfect, 550mm high and 460mm deep it is.
+
+We'd like it painted in Heron Grey with the Carrara Marble top.
+Basin: the Oval Undermount Basin.
+Taps: Wall-mounted Mixer, Chrome – our plumber has already put the pipes in the wall.
+And the Click-clack Waste, Chrome to match.
+
+Can you send us a quote?
+
+Emma

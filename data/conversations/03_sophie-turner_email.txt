@@ -1,0 +1,47 @@
+Channel: Email
+Customer: Sophie Turner (fictional)
+Expected outcome: width and stone top changed later (latest value wins, earlier value shown); double basin needs width ≥ 1200 mm (rule check)
+
+---
+From: Sophie Turner <sophie.t@example.com>
+To: orders@hollinsmarsh.example
+Date: Wed, 11 Nov 2026 14:22
+Subject: Double vanity
+
+Hi there,
+
+We're redoing our family bathroom and want a double vanity: two basins, Double Undermount Basins.
+Width 1100mm please, 550mm high, 520mm deep.
+Colour: Slate Navy. Top: White Quartz.
+Taps: Deck Mixer, Brushed Brass x2. Waste: Click-clack Waste, Brushed Brass.
+
+Thanks!
+Sophie
+
+---
+From: Hollins & Marsh <orders@hollinsmarsh.example>
+To: Sophie Turner
+Date: Thu, 12 Nov 2026 09:05
+Subject: Re: Double vanity
+
+Hi Sophie,
+
+Lovely choices. One thing to flag: the Double Undermount Basins need a minimum width of 1200mm.
+Would you be able to go wider, or would you prefer a single basin?
+
+Best wishes,
+Hollins & Marsh
+
+---
+From: Sophie Turner <sophie.t@example.com>
+To: orders@hollinsmarsh.example
+Date: Sat, 14 Nov 2026 16:48
+Subject: Re: Double vanity
+
+Ah, good catch. Our builder says the wall is actually 1320mm, so let's make it 1300mm wide and keep the double basins.
+
+Also, we saw the Arabescato Marble in a magazine and we've changed our mind on the top – Arabescato Marble please instead of the quartz.
+
+Everything else the same.
+
+Sophie

@@ -1,0 +1,52 @@
+{
+  "_note": "Fictional catalogue for the Hollins & Marsh prototype. Prices are illustrative, in GBP, excluding VAT.",
+  "sizes": {
+    "width_mm": { "min": 500, "max": 1800, "step": 50 },
+    "height_mm": { "options": [450, 500, 550, 600] },
+    "depth_mm": { "options": [400, 460, 520] }
+  },
+  "paint_colours": [
+    { "code": "PC-CHALK", "name": "Chalk White" },
+    { "code": "PC-HERON", "name": "Heron Grey" },
+    { "code": "PC-SLATE", "name": "Slate Navy" },
+    { "code": "PC-LICHEN", "name": "Lichen Green" },
+    { "code": "PC-FOREST", "name": "Forest Green" },
+    { "code": "PC-CLAY", "name": "Clay Pink" },
+    { "code": "PC-INK", "name": "Ink Black" }
+  ],
+  "stone_tops": [
+    { "code": "ST-CARRARA", "name": "Carrara Marble", "price_per_m": 420 },
+    { "code": "ST-NERO", "name": "Nero Marquina Marble", "price_per_m": 480 },
+    { "code": "ST-ARABESCATO", "name": "Arabescato Marble", "price_per_m": 560 },
+    { "code": "ST-QUARTZ-WHITE", "name": "White Quartz", "price_per_m": 350 },
+    { "code": "ST-TERRAZZO", "name": "Grey Terrazzo", "price_per_m": 390 }
+  ],
+  "basins": [
+    { "code": "BA-OVAL-UNDER", "name": "Oval Undermount Basin", "price": 180 },
+    { "code": "BA-RECT-UNDER", "name": "Rectangular Undermount Basin", "price": 195 },
+    { "code": "BA-ROUND-SIT", "name": "Round Sit-on Basin", "price": 220 },
+    { "code": "BA-DOUBLE-UNDER", "name": "Double Undermount Basins", "price": 360, "min_width_mm": 1200 }
+  ],
+  "taps": [
+    { "code": "TP-DECK-CHROME", "name": "Deck Mixer, Chrome", "price": 160 },
+    { "code": "TP-DECK-BRASS", "name": "Deck Mixer, Brushed Brass", "price": 210 },
+    { "code": "TP-WALL-CHROME", "name": "Wall-mounted Mixer, Chrome", "price": 240 },
+    { "code": "TP-WALL-BRASS", "name": "Wall-mounted Mixer, Brushed Brass", "price": 290 },
+    { "code": "TP-WALL-BLACK", "name": "Wall-mounted Mixer, Matt Black", "price": 270 }
+  ],
+  "wastes": [
+    { "code": "WS-CLICK-CHROME", "name": "Click-clack Waste, Chrome", "price": 35 },
+    { "code": "WS-CLICK-BRASS", "name": "Click-clack Waste, Brushed Brass", "price": 45 },
+    { "code": "WS-CLICK-BLACK", "name": "Click-clack Waste, Matt Black", "price": 42 },
+    { "code": "WS-SLOTTED-CHROME", "name": "Slotted Waste, Chrome", "price": 30 }
+  ],
+  "cabinet_pricing": {
+    "_note": "Illustrative: base price plus price per 100 mm of width above 600 mm.",
+    "base_price": 950,
+    "per_100mm_over_600": 85
+  },
+  "partners": [
+    { "code": "PT-HART", "name": "Hart Interiors", "commission_pct": 10 },
+    { "code": "PT-NORTHBUILD", "name": "Northbuild Renovations", "commission_pct": 7.5 }
+  ]
+}
