@@ -170,12 +170,27 @@ export function checkProductValues(
     if (value !== null) add(field, checkOption(field, value, cat));
   }
 
+  const rules = checkCrossFieldRules(values, cat);
+  for (const field of Object.keys(rules) as ProductField[]) {
+    problems[field].push(...(rules[field] ?? []));
+  }
+
+  return problems;
+}
+
+/** Rules that involve more than one field. Returns problems only for the fields involved. */
+export function checkCrossFieldRules(
+  values: ProductValues,
+  cat: Catalogue = defaultCatalogue,
+): Partial<Record<ProductField, string[]>> {
+  const problems: Partial<Record<ProductField, string[]>> = {};
+
   // Rule: some basins need a minimum cabinet width.
   const basin = values.basin === null ? null : findOption("basin", values.basin, cat);
   if (basin?.min_width_mm !== undefined && values.widthMm !== null && values.widthMm < basin.min_width_mm) {
     const problem = `${basin.name} need a width of at least ${basin.min_width_mm} mm (this order is ${values.widthMm} mm).`;
-    problems.basin.push(problem);
-    problems.widthMm.push(problem);
+    problems.basin = [problem];
+    problems.widthMm = [problem];
   }
 
   return problems;

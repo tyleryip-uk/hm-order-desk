@@ -4,6 +4,7 @@ import {
   checkOptionSupport,
   containsPhrase,
   hintedOptions,
+  phraseIsNegated,
   satisfiesMatchWords,
 } from "./support";
 
@@ -161,6 +162,67 @@ describe("checkOptionSupport: waste and stone", () => {
       supported: false,
       candidates: ["Carrara Marble", "Nero Marquina Marble", "Arabescato Marble"],
     });
+  });
+});
+
+describe("negation guard", () => {
+  const sophieStone = "Arabescato Marble please instead of the quartz";
+
+  it("Sophie's 'instead of the quartz' still supports Arabescato Marble", () => {
+    expect(checkOptionSupport("stoneTop", "Arabescato Marble", [sophieStone])).toEqual({
+      supported: true,
+      problems: [],
+      candidates: [],
+    });
+  });
+
+  it("Sophie's 'instead of the quartz' never supports White Quartz", () => {
+    const result = checkOptionSupport("stoneTop", "White Quartz", [sophieStone]);
+    expect(result.supported).toBe(false);
+    expect(result.problems).toEqual(["The customer's words say no to White Quartz (e.g. \"not\", \"instead of\")."]);
+    expect(result.candidates).toEqual(["Arabescato Marble"]);
+  });
+
+  it("'anything but Heron Grey' doesn't confirm Heron Grey or suggest it", () => {
+    const result = checkOptionSupport("paintColour", "Heron Grey", ["anything but Heron Grey"]);
+    expect(result.supported).toBe(false);
+    expect(result.candidates).not.toContain("Heron Grey");
+  });
+
+  it("'not the lichen, forest green please' supports Forest Green, not Lichen Green", () => {
+    const quote = ["not the lichen, forest green please"];
+    expect(checkOptionSupport("paintColour", "Forest Green", quote).supported).toBe(true);
+    expect(checkOptionSupport("paintColour", "Lichen Green", quote)).toMatchObject({
+      supported: false,
+      candidates: ["Forest Green"],
+    });
+  });
+
+  it("only looks three words back", () => {
+    expect(phraseIsNegated("there is no rush at all Heron Grey please", "heron")).toBe(false);
+    expect(phraseIsNegated("no rush, Heron Grey please", "heron")).toBe(false);
+    expect(phraseIsNegated("no Heron Grey", "heron")).toBe(true);
+    expect(phraseIsNegated("not the Heron Grey", "heron")).toBe(true);
+  });
+
+  it("handles don't with a curly or straight apostrophe, and 'rather than'", () => {
+    expect(phraseIsNegated("we don’t want heron", "heron")).toBe(true);
+    expect(phraseIsNegated("we don't want heron", "heron")).toBe(true);
+    expect(phraseIsNegated("lichen rather than forest", "forest")).toBe(true);
+    expect(phraseIsNegated("lichen rather than forest", "lichen")).toBe(false);
+  });
+
+  it("a negated match word blocks the whole option for that quote", () => {
+    expect(checkOptionSupport("taps", "Wall-mounted Mixer, Brushed Brass", ["brass, but not wall-mounted"]).supported).toBe(false);
+  });
+
+  it("a quote that says no can't support, even if another mention is positive", () => {
+    expect(checkOptionSupport("paintColour", "Heron Grey", ["not heron. actually heron is fine"]).supported).toBe(false);
+  });
+
+  it("works for sizes: 'not 1100' can't support 1100", () => {
+    expect(checkNumberSupport("Width", 1100, ["not 1100mm, make it 1300mm"]).supported).toBe(false);
+    expect(checkNumberSupport("Width", 1300, ["not 1100mm, make it 1300mm"]).supported).toBe(true);
   });
 });
 

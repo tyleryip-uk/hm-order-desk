@@ -13,22 +13,43 @@ export type Sender = "customer" | "staff";
 export const CHANNELS = ["Email", "WhatsApp", "Instagram", "Phone"] as const;
 export type Channel = (typeof CHANNELS)[number];
 
-/** One quote from the conversation that supports a value. */
+/** One quote from the conversation that supports a value, after the evidence check. */
 export interface Evidence {
   /** Exact words from the message (see normaliseText for what may differ). */
   quote: string;
   /** Id of the message the quote comes from, e.g. "m3". */
   messageId: string;
-  /** When that message was sent, as "YYYY-MM-DDTHH:mm" (UK local time). */
-  timestamp: string;
-  /** Who sent it. A field needs at least one customer quote; staff quotes are supporting context only. */
-  sender: Sender;
+  /** True if the quote was found word for word in that message. */
+  verified: boolean;
+  /** When that message was sent, as "YYYY-MM-DDTHH:mm" (UK local time). Null if the message doesn't exist. */
+  timestamp: string | null;
+  /** Who sent it, from the real message. A field needs at least one customer quote; staff quotes are supporting context only. */
+  sender: Sender | null;
+  /** Why the quote failed, if it did. */
+  problem?: string;
 }
 
 /** An earlier value the customer later changed. */
 export interface PastValue<T> {
   value: T;
   evidence: Evidence[];
+}
+
+/** Fields staff can approve. */
+export type ApprovableField = ProductField | "partner" | "deliveryTown" | "deliveryWeek";
+
+/**
+ * A person's approval of one field, kept as an audit trail.
+ * Approval is always of a specific value: when a field has several candidates,
+ * the approval is the choice of one of them, never a plain OK.
+ */
+export interface Approval {
+  field: ApprovableField;
+  value: string | number;
+  /** Who approved it, e.g. "Priya". */
+  approvedBy: string;
+  /** When, as an ISO date-time. */
+  approvedAt: string;
 }
 
 export interface SpecField<T> {
@@ -43,6 +64,8 @@ export interface SpecField<T> {
   history: PastValue<T>[];
   /** Plain-English reasons staff need to look at this field. */
   problems: string[];
+  /** The approval that confirmed this field, if a person approved it. */
+  approval: Approval | null;
 }
 
 /**
@@ -108,5 +131,5 @@ export interface OrderSpec {
 
 /** A field with nothing decided yet. */
 export function emptyField<T>(): SpecField<T> {
-  return { value: null, status: "missing", evidence: [], candidates: [], history: [], problems: [] };
+  return { value: null, status: "missing", evidence: [], candidates: [], history: [], problems: [], approval: null };
 }
