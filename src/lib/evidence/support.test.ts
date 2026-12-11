@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkNumberSupport,
   checkOptionSupport,
+  checkQuantitySupport,
   containsPhrase,
   hintedOptions,
   phraseIsNegated,
@@ -249,5 +250,36 @@ describe("checkNumberSupport", () => {
       problems: ["The customer's words don't mention 550 for the height."],
       candidates: [],
     });
+  });
+});
+
+describe("checkQuantitySupport (taps)", () => {
+  it("1 is the default and needs no words", () => {
+    expect(checkQuantitySupport(1, []).supported).toBe(true);
+  });
+
+  it("accepts Sophie's 'x2' and other ways of saying two", () => {
+    for (const quote of ["Taps: Deck Mixer, Brushed Brass x2.", "2x deck mixers", "two taps please", "a pair of deck mixers", "taps x 2"]) {
+      expect(checkQuantitySupport(2, [quote]).supported, quote).toBe(true);
+    }
+  });
+
+  it("rejects a quantity the customer didn't mention", () => {
+    expect(checkQuantitySupport(2, ["Taps: Deck Mixer, Brushed Brass."])).toEqual({
+      supported: false,
+      problems: ["The customer's words don't say they want 2 taps."],
+      candidates: [],
+    });
+    expect(checkQuantitySupport(3, ["Brushed Brass x2"]).supported).toBe(false);
+  });
+
+  it("doesn't count a number inside a longer number", () => {
+    expect(checkQuantitySupport(2, ["1200mm wide"]).supported).toBe(false);
+  });
+
+  it("rejects a quantity the customer said no to", () => {
+    expect(checkQuantitySupport(2, ["not two taps, just one mixer"]).problems).toEqual([
+      "The customer's words say no to 2 taps.",
+    ]);
   });
 });

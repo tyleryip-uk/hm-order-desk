@@ -9,7 +9,13 @@
 import { checkDepth, checkHeight, checkOption, checkWidth, type CheckResult, type OptionField } from "@/lib/catalogue/check";
 import type { Message } from "@/lib/conversation/types";
 import { checkEvidence, type EvidenceResult, type ProposedQuote, type QuoteCheck } from "@/lib/evidence/check";
-import { checkNumberSupport, checkOptionSupport, containsPhrase, suggestCandidates } from "@/lib/evidence/support";
+import {
+  checkNumberSupport,
+  checkOptionSupport,
+  checkQuantitySupport,
+  containsPhrase,
+  suggestCandidates,
+} from "@/lib/evidence/support";
 import { normaliseText } from "@/lib/text/normalise";
 import { decideStatus } from "./status";
 import type { ApprovableField, Approval, Evidence, SpecField } from "./types";
@@ -41,8 +47,15 @@ export interface FieldOptions {
   approvalField: ApprovableField;
   /** All approvals so far (the audit trail); the latest one for this field is used. */
   approvals?: Approval[];
-  /** Problems from rules involving other fields (e.g. double basin width). */
+  /** Problems from rules involving other fields (e.g. double basin width). No approval can clear these. */
   ruleProblems?: string[];
+  /** Expectations involving other fields (e.g. a double basin usually has 2 taps). An approval clears these. */
+  ruleReviews?: string[];
+  /**
+   * Taps only: the quantity (1 if the customer didn't say). A quantity above 1 must be in the
+   * customer's words, and an approval only applies if it was given for the same quantity.
+   */
+  quantity?: number;
 }
 
 const SIZE_CHECKS: Record<"widthMm" | "heightMm" | "depthMm", (mm: number) => CheckResult> = {
@@ -64,7 +77,7 @@ export function formatTimestamp(timestamp: string | null): string {
   return `${Number(m[3])} ${months[Number(m[2]) - 1]} ${m[4]}`;
 }
 
-function toEvidence(q: QuoteCheck): Evidence {
+export function toEvidence(q: QuoteCheck): Evidence {
   return {
     quote: q.quote,
     messageId: q.messageId,
@@ -138,6 +151,12 @@ export function checkField<T extends Value>(
     }
   }
 
+  // --- Quantity (taps) and expectations involving other fields ---
+  if (options.quantity !== undefined && value !== null) {
+    review.push(...checkQuantitySupport(options.quantity, customerQuotes).problems);
+  }
+  review.push(...(options.ruleReviews ?? []));
+
   // --- Earlier values (customer changed their mind) ---
   const evidenceProblems = [...evidence.problems];
   for (const h of history) {
@@ -162,17 +181,21 @@ export function checkField<T extends Value>(
   const approval = latestApproval(options.approvals ?? [], options.approvalField);
   let applied: Approval | null = null;
   if (approval && evidenceOk && blocking.length === 0) {
+    const sameQuantity = options.quantity === undefined || (approval.quantity ?? 1) === options.quantity;
     const matches =
-      candidates.length > 0
+      sameQuantity &&
+      (candidates.length > 0
         ? candidates.some((c) => sameValue(c, approval.value))
-        : value !== null && sameValue(value, approval.value);
+        : value !== null && sameValue(value, approval.value));
     if (matches) {
       applied = approval;
       // When the approval is a choice between candidates, the chosen candidate becomes the value.
       value = (candidates.find((c) => sameValue(c, approval.value)) ?? value) as T | null;
     } else {
       review.push(
-        `An earlier approval (${format(approval.value)}, by ${approval.approvedBy}) doesn't match the current value, so it no longer applies.`,
+        `An earlier approval (${format(approval.value)}` +
+          (options.quantity !== undefined ? ` x${approval.quantity ?? 1}` : "") +
+          `, by ${approval.approvedBy}) doesn't match the current value, so it no longer applies.`,
       );
     }
   }

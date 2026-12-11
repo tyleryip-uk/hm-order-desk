@@ -13,6 +13,9 @@ npm run dev
 npm test
 ```
 
+`npm run record-fixtures` sends the four sample conversations to Claude (live API, costs a few
+pence) and saves the replies as test fixtures. Tests only ever use these saved replies.
+
 ## Data and privacy
 
 All customers and conversations in `data/` are fictional.

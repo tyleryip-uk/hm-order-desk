@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest";
 import { danielProposal, emmaProposal, rajProposal, sophieProposal } from "@/test/proposals";
 import { sampleConversation } from "@/test/samples";
 import { buildOrderSpec, type OrderProposal } from "./build";
+import { sheetNotes } from "@/lib/sheet/notes";
 import { summariseOrder } from "./summary";
 import { PRODUCT_FIELDS, type Approval, type OrderSpec } from "./types";
 
-const approve = (field: Approval["field"], value: string | number): Approval => ({
+const approve = (field: Approval["field"], value: string | number, quantity?: number): Approval => ({
   field,
   value,
   approvedBy: "Priya",
   approvedAt: "2026-12-10T10:00:00Z",
+  ...(quantity !== undefined ? { quantity } : {}),
 });
 
 const statuses = (spec: OrderSpec) => Object.fromEntries(PRODUCT_FIELDS.map((f) => [f, spec.product[f].status]));
@@ -70,7 +72,8 @@ describe("Sophie: changed width and stone top, double basin rule", () => {
     });
     expect(spec.product.widthMm.history.map((h) => h.value)).toEqual([1100]);
     expect(spec.product.stoneTop.history.map((h) => h.value)).toEqual(["White Quartz"]);
-    expect(spec.details.notes).toEqual(["Taps x2"]);
+    expect(spec.product.taps).toMatchObject({ value: "Deck Mixer, Brushed Brass", quantity: 2, status: "confirmed" });
+    expect(sheetNotes(spec)).toBe("Taps x2");
     expect(summariseOrder(spec).text).toBe("Needs staff check: width, stone top");
   });
 
@@ -133,5 +136,108 @@ describe("Daniel: two channels, gold taps, partner", () => {
       [approve("taps", "Wall-mounted Mixer, Brushed Brass")],
     );
     expect(summariseOrder(spec).text).toBe("Waiting on customer: waste · Needs staff check: partner");
+  });
+});
+
+describe("Taps quantity: a double basin usually has 2 taps", () => {
+  const conversation = sampleConversation("sophie");
+  const sophieTaps = sophieProposal.product.taps;
+  const withTaps = (taps: OrderProposal["product"]["taps"]): OrderProposal => ({
+    ...sophieProposal,
+    product: { ...sophieProposal.product, taps },
+  });
+  const changesApproved = [approve("widthMm", 1300), approve("stoneTop", "Arabescato Marble")];
+  const expectation =
+    "Double Undermount Basins usually have 2 taps, but this order has 1 tap. Please check with the customer, or approve if 1 tap is right.";
+
+  it("with no quantity, taps default to 1 and need a staff check", () => {
+    const spec = buildOrderSpec(withTaps({ ...sophieTaps, quantity: null }), conversation, changesApproved);
+    expect(spec.product.taps).toMatchObject({ quantity: 1, status: "conflict", problems: [expectation] });
+    expect(spec.product.basin.status).toBe("confirmed");
+    expect(summariseOrder(spec).text).toBe("Needs staff check: taps");
+    expect(sheetNotes(spec)).toBe("");
+  });
+
+  it("a staff approval of 1 tap clears the check (it's an expectation, not a hard rule)", () => {
+    const spec = buildOrderSpec(withTaps({ ...sophieTaps, quantity: null }), conversation, [
+      ...changesApproved,
+      approve("taps", "Deck Mixer, Brushed Brass", 1),
+    ]);
+    expect(spec.product.taps).toMatchObject({ quantity: 1, status: "confirmed" });
+    expect(summariseOrder(spec).text).toBe("Ready to quote");
+  });
+
+  it("an approval given for a different quantity doesn't apply", () => {
+    const spec = buildOrderSpec(withTaps({ ...sophieTaps, quantity: 3, evidence: [{ quote: "Brushed Brass x2", messageId: "m1" }] }), conversation, [
+      ...changesApproved,
+      approve("taps", "Deck Mixer, Brushed Brass", 2),
+    ]);
+    expect(spec.product.taps.status).toBe("conflict");
+    expect(spec.product.taps.problems).toContain(
+      "An earlier approval (Deck Mixer, Brushed Brass x2, by Priya) doesn't match the current value, so it no longer applies.",
+    );
+  });
+
+  it("a quantity of 2 that isn't in the customer's words needs a staff check", () => {
+    const spec = buildOrderSpec(
+      withTaps({ ...sophieTaps, quantity: 2, evidence: [{ quote: "Taps: Deck Mixer, Brushed Brass", messageId: "m1" }] }),
+      conversation,
+      changesApproved,
+    );
+    expect(spec.product.taps).toMatchObject({
+      status: "conflict",
+      problems: ["The customer's words don't say they want 2 taps."],
+    });
+  });
+
+  it("a single basin with 1 tap has no check and no taps note", () => {
+    const spec = buildOrderSpec(emmaProposal, sampleConversation("emma"));
+    expect(spec.product.taps).toMatchObject({ quantity: 1, status: "confirmed" });
+    expect(sheetNotes(spec)).toBe("");
+  });
+
+  it("a single basin with 2 taps needs a staff check", () => {
+    const emma = sampleConversation("emma");
+    const spec = buildOrderSpec({ ...emmaProposal, product: { ...emmaProposal.product, taps: { ...emmaProposal.product.taps, quantity: 2 } } }, emma);
+    expect(spec.product.taps.status).toBe("conflict");
+    expect(spec.product.taps.problems).toContain(
+      "Oval Undermount Basin usually has 1 tap, but this order has 2 taps. Please check with the customer, or approve if 2 taps is right.",
+    );
+  });
+
+  it("isn't checked while the taps are undecided", () => {
+    const spec = buildOrderSpec(rajProposal, sampleConversation("raj"));
+    expect(spec.product.taps).toMatchObject({ status: "missing", quantity: 1, problems: [] });
+  });
+});
+
+describe("sheetNotes", () => {
+  const conversation = sampleConversation("sophie");
+  const wallNote = { text: "Wall measures 1320mm per builder", evidence: [{ quote: "Our builder says the wall is actually 1320mm", messageId: "m3" }] };
+  const inventedNote = { text: "Customer wants soft-close drawers", evidence: [{ quote: "soft-close drawers please", messageId: "m3" }] };
+  const sophieWith = (notes: OrderProposal["notes"], approvals: Approval[] = []) =>
+    buildOrderSpec({ ...sophieProposal, notes }, conversation, approvals);
+
+  it("puts the taps quantity first, then verified notes", () => {
+    expect(sheetNotes(sophieWith([wallNote]))).toBe("Taps x2; Wall measures 1320mm per builder");
+  });
+
+  it("leaves out an unverified note", () => {
+    expect(sheetNotes(sophieWith([wallNote, inventedNote]))).toBe("Taps x2; Wall measures 1320mm per builder");
+  });
+
+  it("includes an unverified note once a person approves that exact text", () => {
+    const spec = sophieWith([inventedNote], [approve("note", "Customer wants soft-close drawers")]);
+    expect(sheetNotes(spec)).toBe("Taps x2; Customer wants soft-close drawers");
+  });
+
+  it("doesn't repeat a taps quantity that's also in the notes", () => {
+    const tapsNote = { text: "Taps x2", evidence: [{ quote: "Brushed Brass x2", messageId: "m1" }] };
+    expect(sheetNotes(sophieWith([tapsNote]))).toBe("Taps x2");
+  });
+
+  it("leaves out the quantity when no taps are chosen", () => {
+    const spec = sophieWith([]);
+    expect(sheetNotes({ ...spec, product: { ...spec.product, taps: { ...spec.product.taps, value: null } } })).toBe("");
   });
 });

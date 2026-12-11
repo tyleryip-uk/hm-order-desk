@@ -3,6 +3,7 @@ import { satisfiesMatchWords } from "@/lib/evidence/support";
 import { loadCatalogue } from "./catalogue";
 import {
   checkCandidates,
+  checkCrossFieldExpectations,
   checkDepth,
   checkHeight,
   checkOption,
@@ -237,5 +238,47 @@ describe("checkProductValues", () => {
     it("isn't checked while the width is undecided", () => {
       expect(checkProductValues({ ...sophie, widthMm: null })).toEqual(noProblems);
     });
+  });
+});
+
+describe("checkCrossFieldExpectations: taps per basin", () => {
+  const sophie: ProductValues = {
+    widthMm: 1300,
+    heightMm: 550,
+    depthMm: 520,
+    paintColour: "Slate Navy",
+    stoneTop: "Arabescato Marble",
+    basin: "Double Undermount Basins",
+    taps: "Deck Mixer, Brushed Brass",
+    waste: "Click-clack Waste, Brushed Brass",
+  };
+
+  it("the double basin expects 2 taps (taps_expected in the catalogue)", () => {
+    expect(findOption("basin", "Double Undermount Basins")?.taps_expected).toBe(2);
+    expect(checkCrossFieldExpectations({ ...sophie, tapsQuantity: 2 })).toEqual({});
+  });
+
+  it("flags only the taps when the quantity doesn't match", () => {
+    expect(checkCrossFieldExpectations(sophie)).toEqual({
+      taps: [
+        "Double Undermount Basins usually have 2 taps, but this order has 1 tap. Please check with the customer, or approve if 1 tap is right.",
+      ],
+    });
+  });
+
+  it("other basins expect 1 tap", () => {
+    expect(checkCrossFieldExpectations(emma)).toEqual({});
+    expect(checkCrossFieldExpectations({ ...emma, tapsQuantity: 2 }).taps).toHaveLength(1);
+  });
+
+  it("isn't checked until both basin and taps are chosen", () => {
+    expect(checkCrossFieldExpectations({ ...sophie, taps: null })).toEqual({});
+    expect(checkCrossFieldExpectations({ ...sophie, basin: null })).toEqual({});
+  });
+
+  it("rejects a catalogue with a nonsense taps_expected", () => {
+    const broken = structuredClone(loadCatalogue());
+    (broken.basins[0] as { taps_expected?: number }).taps_expected = 0;
+    expect(() => loadCatalogue(broken)).toThrow();
   });
 });

@@ -21,7 +21,15 @@ const catalogueSchema = z.object({
   }),
   paint_colours: z.array(option).min(1),
   stone_tops: z.array(option).min(1),
-  basins: z.array(option.extend({ min_width_mm: z.number().optional() })).min(1),
+  basins: z
+    .array(
+      option.extend({
+        min_width_mm: z.number().optional(),
+        /** How many taps this basin usually needs. Missing means 1. */
+        taps_expected: z.number().int().positive().optional(),
+      }),
+    )
+    .min(1),
   taps: z.array(option).min(1),
   wastes: z.array(option).min(1),
   partners: z.array(option),

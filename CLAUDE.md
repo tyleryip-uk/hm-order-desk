@@ -12,7 +12,8 @@ they can quote or start making. Everything runs off one Google Sheet that the te
 The Order Desk turns a customer conversation into a **confirmed order spec** that staff can trust:
 
 1. Import or paste a conversation (email thread, WhatsApp export, Instagram DMs).
-2. AI extracts the spec: size (width, height, depth), paint colour, stone top, basin, taps, waste.
+2. AI extracts the spec: size (width, height, depth), paint colour, stone top, basin, taps (and how
+   many), waste.
    Each field has a status (`confirmed`, `missing`, `conflict`, `unverified`), the value, and the
    exact quote and message it came from.
 3. Staff review and approve each field. Missing decisions produce a draft chase message that staff
@@ -48,6 +49,13 @@ will trust and actually use." Every design decision should serve that.
      also fit another option, the field is `conflict` with candidates. Sizes need the number in
      a customer quote. Generic words ("wall", "marble", colour words like "green") are never
      match words on their own.
+   - **Taps quantity.** Taps have a quantity, 1 unless the customer says otherwise; any other
+     number must appear in a customer quote. A basin's `taps_expected` (2 for the double basin)
+     is an expectation, not a hard rule: a mismatch makes taps `conflict` until a person
+     approves that quantity. The sheet has no quantity column, so "Taps xN" (N > 1) goes in Notes.
+   - **Notes need quotes too.** Each note for the Notes column goes through the same evidence
+     check. A note that fails is an unverified suggestion: it reaches the sheet only if a person
+     approves that exact text, and it's never shown as confirmed.
 3. **Latest decision wins, but show the history.** If a customer changes their mind, use the latest
    value and show the earlier one, marked as `conflict` until a person approves.
 4. **Nothing happens automatically.** The app never sends messages to customers and never writes to
@@ -74,6 +82,8 @@ will trust and actually use." Every design decision should serve that.
 - `npm run typecheck`: `tsc --noEmit`
 - `npm run lint`: ESLint
 - `npm run build`: production build
+- `npm run record-fixtures`: calls the live Claude API (costs money) for the four sample
+  conversations and saves the response bodies to `src/test/fixtures/extraction/`. Run by hand only
 
 ## Settings (`.env.local`, see `.env.example`)
 

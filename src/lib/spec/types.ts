@@ -36,7 +36,7 @@ export interface PastValue<T> {
 }
 
 /** Fields staff can approve. */
-export type ApprovableField = ProductField | "partner" | "deliveryTown" | "deliveryWeek";
+export type ApprovableField = ProductField | "partner" | "deliveryTown" | "deliveryWeek" | "note";
 
 /**
  * A person's approval of one field, kept as an audit trail.
@@ -50,6 +50,8 @@ export interface Approval {
   approvedBy: string;
   /** When, as an ISO date-time. */
   approvedAt: string;
+  /** Taps only: the quantity approved with the taps (missing means 1). For a note, value is the note's text. */
+  quantity?: number;
 }
 
 export interface SpecField<T> {
@@ -68,6 +70,12 @@ export interface SpecField<T> {
   approval: Approval | null;
 }
 
+/** The taps field also has a quantity (a double basin usually has 2 taps). */
+export interface TapsField extends SpecField<string> {
+  /** How many taps. 1 unless the customer asked for more. */
+  quantity: number;
+}
+
 /**
  * Product choices. Paint colour, stone top, basin, taps and waste hold the catalogue
  * name exactly as it appears in the sheet (e.g. "Heron Grey"), or the customer's own
@@ -80,7 +88,7 @@ export interface ProductSpec {
   paintColour: SpecField<string>;
   stoneTop: SpecField<string>;
   basin: SpecField<string>;
-  taps: SpecField<string>;
+  taps: TapsField;
   waste: SpecField<string>;
 }
 
@@ -109,6 +117,20 @@ export const PRODUCT_FIELD_LABELS: Record<ProductField, string> = {
   waste: "Waste",
 };
 
+/**
+ * A note for the sheet's Notes column (e.g. "Wall measures 1320mm per builder"), with the
+ * quotes behind it. A note whose quotes fail the evidence check is an unverified suggestion:
+ * it only reaches the sheet if a person approves it, and it's never shown as confirmed.
+ */
+export interface NoteField {
+  text: string;
+  status: Extract<FieldStatus, "confirmed" | "unverified">;
+  evidence: Evidence[];
+  problems: string[];
+  /** A person's approval of this exact text, if any. */
+  approval: Approval | null;
+}
+
 /** Order details that aren't product choices but belong in the sheet. */
 export interface OrderDetails {
   customer: string;
@@ -120,8 +142,11 @@ export interface OrderDetails {
   deliveryTown: SpecField<string>;
   /** Customer's wording, e.g. "the week of 18 January". */
   deliveryWeek: SpecField<string>;
-  /** Extra details for the Notes column, e.g. "Taps x2". */
-  notes: string[];
+  /**
+   * Extra details for the Notes column. The taps quantity isn't kept here: it comes from
+   * the taps field (see sheetNotes).
+   */
+  notes: NoteField[];
 }
 
 export interface OrderSpec {

@@ -21,6 +21,9 @@ export type CheckResult =
 
 export type OptionField = "paintColour" | "stoneTop" | "basin" | "taps" | "waste" | "partner";
 
+/** A catalogue option, with the extra rules some basins have. */
+export type AnyOption = CatalogueOption & { min_width_mm?: number; taps_expected?: number };
+
 const OPTION_LISTS: Record<OptionField, "paint_colours" | "stone_tops" | "basins" | "taps" | "wastes" | "partners"> = {
   paintColour: "paint_colours",
   stoneTop: "stone_tops",
@@ -50,7 +53,7 @@ export function optionWord(field: OptionField): string {
 export function optionsFor(
   field: OptionField,
   cat: Catalogue = defaultCatalogue,
-): (CatalogueOption & { min_width_mm?: number })[] {
+): AnyOption[] {
   return cat[OPTION_LISTS[field]];
 }
 
@@ -59,7 +62,7 @@ export function findOption(
   field: OptionField,
   value: string,
   cat: Catalogue = defaultCatalogue,
-): (CatalogueOption & { min_width_mm?: number }) | null {
+): AnyOption | null {
   const wanted = normaliseText(value);
   if (wanted === "") return null;
   return (
@@ -134,6 +137,8 @@ export interface ProductValues {
   basin: string | null;
   taps: string | null;
   waste: string | null;
+  /** How many taps. Missing or null means 1. */
+  tapsQuantity?: number | null;
 }
 
 /**
@@ -191,6 +196,34 @@ export function checkCrossFieldRules(
     const problem = `${basin.name} need a width of at least ${basin.min_width_mm} mm (this order is ${values.widthMm} mm).`;
     problems.basin = [problem];
     problems.widthMm = [problem];
+  }
+
+  return problems;
+}
+
+/**
+ * Expectations involving more than one field (e.g. a double basin usually needs 2 taps).
+ * Unlike checkCrossFieldRules, these aren't hard rules: a staff approval can clear them.
+ * Returns problems only for the fields involved.
+ */
+export function checkCrossFieldExpectations(
+  values: ProductValues,
+  cat: Catalogue = defaultCatalogue,
+): Partial<Record<ProductField, string[]>> {
+  const problems: Partial<Record<ProductField, string[]>> = {};
+
+  // Expectation: some basins need more than one tap. Checked only once basin and taps are chosen.
+  const basin = values.basin === null ? null : findOption("basin", values.basin, cat);
+  if (basin && values.taps !== null) {
+    const expected = basin.taps_expected ?? 1;
+    const quantity = values.tapsQuantity ?? 1;
+    if (quantity !== expected) {
+      const taps = (n: number) => `${n} ${n === 1 ? "tap" : "taps"}`;
+      problems.taps = [
+        `${basin.name} usually ${expected === 1 ? "has" : "have"} ${taps(expected)}, but this order has ${taps(quantity)}. ` +
+          `Please check with the customer, or approve if ${taps(quantity)} is right.`,
+      ];
+    }
   }
 
   return problems;

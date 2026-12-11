@@ -223,3 +223,33 @@ export function checkNumberSupport(label: string, value: number, customerQuotes:
     candidates: [],
   };
 }
+
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six"];
+
+/**
+ * A taps quantity of 1 is the default and needs no words. Any other quantity must appear in
+ * the customer's words: "x2", "2x", "2", "two", or "pair" for 2. No customer quote may say
+ * no to it ("not two").
+ */
+export function checkQuantitySupport(quantity: number, customerQuotes: string[]): SupportResult {
+  if (quantity === 1) return { supported: true, problems: [], candidates: [] };
+
+  const n = String(quantity);
+  const isQuantity = (clause: string[], at: number) => {
+    const w = clause[at];
+    if (w === n || w === `x${n}` || w === `${n}x` || w === NUMBER_WORDS[quantity]) return true;
+    if (w === "pair" && quantity === 2) return true;
+    return false;
+  };
+  const positions = (q: string) => clauses(q).flatMap((c) => c.flatMap((_, at) => (isQuantity(c, at) ? [{ c, at }] : [])));
+
+  if (customerQuotes.some((q) => positions(q).some(({ c, at }) => negatedAt(c, at)))) {
+    return { supported: false, problems: [`The customer's words say no to ${quantity} taps.`], candidates: [] };
+  }
+  if (customerQuotes.some((q) => positions(q).length > 0)) return { supported: true, problems: [], candidates: [] };
+  return {
+    supported: false,
+    problems: [`The customer's words don't say they want ${quantity} taps.`],
+    candidates: [],
+  };
+}

@@ -1,6 +1,7 @@
 {
   "_note": "Fictional catalogue for the Hollins & Marsh prototype. Prices are illustrative, in GBP, excluding VAT.",
   "_match_words_note": "match_words: words the customer must use for a value to be confirmed. Every entry is required; '|' separates alternatives (any one will do). Matching ignores case and treats hyphens as spaces, so 'sit on' also matches 'sit-on'. Never use a generic word on its own (e.g. 'wall', 'marble', or a colour such as 'green').",
+  "_taps_expected_note": "taps_expected: how many taps a basin usually needs (default 1). A different taps quantity isn't an error, but staff must check it.",
   "sizes": {
     "width_mm": { "min": 500, "max": 1800, "step": 50 },
     "height_mm": { "options": [450, 500, 550, 600] },
@@ -26,7 +27,7 @@
     { "code": "BA-OVAL-UNDER", "name": "Oval Undermount Basin", "price": 180, "match_words": ["oval", "undermount|under mount|undercounter|under counter"] },
     { "code": "BA-RECT-UNDER", "name": "Rectangular Undermount Basin", "price": 195, "match_words": ["rectangular|rectangle", "undermount|under mount|undercounter|under counter"] },
     { "code": "BA-ROUND-SIT", "name": "Round Sit-on Basin", "price": 220, "match_words": ["round", "sit on|countertop|vessel"] },
-    { "code": "BA-DOUBLE-UNDER", "name": "Double Undermount Basins", "price": 360, "min_width_mm": 1200, "match_words": ["double|two basins"] }
+    { "code": "BA-DOUBLE-UNDER", "name": "Double Undermount Basins", "price": 360, "min_width_mm": 1200, "taps_expected": 2, "match_words": ["double|two basins"] }
   ],
   "taps": [
     { "code": "TP-DECK-CHROME", "name": "Deck Mixer, Chrome", "price": 160, "match_words": ["deck|deck mounted|basin mixer", "chrome"] },

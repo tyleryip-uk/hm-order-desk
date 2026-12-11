@@ -71,13 +71,17 @@ export const sophieProposal: OrderProposal = {
       value: "Double Undermount Basins",
       evidence: [q("m1", "Double Undermount Basins"), q("m3", "keep the double basins")],
     },
-    taps: { value: "Deck Mixer, Brushed Brass", evidence: [q("m1", "Taps: Deck Mixer, Brushed Brass x2.")] },
+    taps: {
+      value: "Deck Mixer, Brushed Brass",
+      quantity: 2,
+      evidence: [q("m1", "Taps: Deck Mixer, Brushed Brass x2.")],
+    },
     waste: { value: "Click-clack Waste, Brushed Brass", evidence: [q("m1", "Waste: Click-clack Waste, Brushed Brass.")] },
   },
   partner: none(),
   deliveryTown: none(),
   deliveryWeek: none(),
-  notes: ["Taps x2"],
+  notes: [],
 };
 
 export const danielProposal: OrderProposal = {

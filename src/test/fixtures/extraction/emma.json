@@ -1,0 +1,174 @@
+{
+  "model": "claude-opus-5-5",
+  "id": "msg_011ChuxQwBPo3zsqX2q3vXrv",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "CAQSwQgKEAgUGAI4AUIIdGhpbmtpbmcSDA5oLN9/7tXmaojYnRoMRJM2KSBByIprosyeIjD8/qWuNupoZ8vKBYsBMiC8SzEDwW4IiJe34/2wYU+tsvLvMgs5jAtAfppss9PgotMq3gcRAF7+gp21mMNp4WtnNJro4JWtEPq5/IfXENxiPVN9SCgrSqLh9tR5QCnDROylBRAQ2+MtnFGof/556tGG2DYDFSLwbeKhYkSbfAGtEThmQJx9Y92JJ3muszTXvaHwIDoecWKA5yoiGjLdVYR4sTbQIihF3LAmjHpQeordax6VYr/Sj5dPZnTw7iwFEZZHgzXBQUFcE1gc3AF6w1yOjCwlsGjNueyTEf6GFwuRwHkqYW72VopmpNLM9QGgfAr9n2AwwhpVgckZp8FP6Q6tvApDVsyPPSCZv1H4UlNThdAtbKHDyicyNX17PTfg9CYbXpvBP2d2lLYbY8IOtE3mTGrxo7yvXn8O2KWBNNef89ZbBtwI0+2d5v6X1WMn1cGV6qaaf8uMPGSucRVnyM0FksLv/tfgDnu4iLjUm9k7hzHm5QSDr/ZZLOTla/f2v5Ej9ha+dsG4Iovp2MchxB5zGVO69VbpiZu5+8KzmGxzcRIs4JuAmVdbaRqp3O6qqfLy34/T5lFMRQ1KAW7NFOYJiWVKVfe+Qiju76aWsCLPt1RzxmwGzVYDTeEXg6i12tEx02sI2rBUiTg9YIEcp/HyQ+rVWO7ccFsOao5dkiBJPuTbWxpAe7aMcrOXrGH3b8BKRL4nNOI0CK/c8xPs4bUc0lnfMWOex+uxDFbVT/B4cZJ/QkRCnaTULx8R9v1iJlHOtMWhwvlNuhVudCzENLqEIcXuBOqPgGGdBAIlcSd+KOOQLQ8H4SPM0R7Wi5qTuQTKF+ueHYoFDLhOYYBmEMaLXJnuk10oIRxty4cBYvGUJKeqim8hmkSxjOUkWwSRfo+PGPKasN6MemfORZRSbfMg546vfGWowA9TWOxBAornQHWwl2r0kVMubT7qiewlacr4Kf5XFKQfRn3jtJLFavCxpA+HlJQLmJlfcmra7RVwSr2JcSxUzTbGrRKB8+ekH0j73BREQwclqWLTcqDV8o7XcCmANnD0p1bxwQ5euNUAhRsO+7QFWGfH7POFAA62gy0MQG+41sVXS/yJIRIpf6FCAdJahzo/qBV/lBaD50vbl0XUcQWitxMxNVyrIqQbzxxHol6lGtvVt/q0Iq2AUpvr7eLLAFeZt7w392QLvjIyq90RDifz51PBFR2dHZX8237vjQxIpycGk+9NH9KU7ibaT9Vh2lwGrNEP3k51T+/1KCOxdq+6RI4iTt1N/lt4oFi9vMFqj1+F9nQuoNwLJfghAlUUhRZu2FMYxfWzWY6wwXNT6uiWscdrwE9VJJpkLuS7nvUOYkJu5ApYH89slEt1JrY6bZqrUu+/caKlvHuSUy4YAQ=="
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_012q3TVS2WkRT6gKC6MxhoAp",
+      "name": "record_order_spec",
+      "input": {
+        "product": {
+          "widthMm": {
+            "value": 1000,
+            "evidence": [
+              {
+                "quote": "The space is 1000mm wide.",
+                "messageId": "m1"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          },
+          "heightMm": {
+            "value": 550,
+            "evidence": [
+              {
+                "quote": "Perfect, 550mm high and 460mm deep it is.",
+                "messageId": "m3"
+              },
+              {
+                "quote": "For a main bathroom most customers choose 550mm high and 460mm deep.",
+                "messageId": "m2"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          },
+          "depthMm": {
+            "value": 460,
+            "evidence": [
+              {
+                "quote": "Perfect, 550mm high and 460mm deep it is.",
+                "messageId": "m3"
+              },
+              {
+                "quote": "For a main bathroom most customers choose 550mm high and 460mm deep.",
+                "messageId": "m2"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          },
+          "paintColour": {
+            "value": "Heron Grey",
+            "evidence": [
+              {
+                "quote": "We'd like it painted in Heron Grey with the Carrara Marble top.",
+                "messageId": "m3"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          },
+          "stoneTop": {
+            "value": "Carrara Marble",
+            "evidence": [
+              {
+                "quote": "We'd like it painted in Heron Grey with the Carrara Marble top.",
+                "messageId": "m3"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          },
+          "basin": {
+            "value": "Oval Undermount Basin",
+            "evidence": [
+              {
+                "quote": "Basin: the Oval Undermount Basin.",
+                "messageId": "m3"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          },
+          "taps": {
+            "choice": {
+              "value": "Wall-mounted Mixer, Chrome",
+              "evidence": [
+                {
+                  "quote": "Taps: Wall-mounted Mixer, Chrome",
+                  "messageId": "m3"
+                }
+              ],
+              "candidates": [],
+              "history": []
+            },
+            "quantity": null
+          },
+          "waste": {
+            "value": "Click-clack Waste, Chrome",
+            "evidence": [
+              {
+                "quote": "And the Click-clack Waste, Chrome to match.",
+                "messageId": "m3"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          }
+        },
+        "partner": {
+          "value": null,
+          "evidence": [],
+          "candidates": [],
+          "history": []
+        },
+        "deliveryTown": {
+          "value": null,
+          "evidence": [],
+          "candidates": [],
+          "history": []
+        },
+        "deliveryWeek": {
+          "value": null,
+          "evidence": [],
+          "candidates": [],
+          "history": []
+        },
+        "notes": [
+          {
+            "text": "Tap pipework already in wall",
+            "evidence": [
+              {
+                "quote": "our plumber has already put the pipes in the wall.",
+                "messageId": "m3"
+              }
+            ]
+          }
+        ]
+      },
+      "caller": {
+        "type": "direct"
+      }
+    }
+  ],
+  "container": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 4046,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 1129,
+    "output_tokens_details": {
+      "thinking_tokens": 175
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

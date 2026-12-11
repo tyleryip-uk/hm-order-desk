@@ -1,0 +1,180 @@
+{
+  "model": "claude-opus-5-5",
+  "id": "msg_011ChuxTdqw3tXN6pmfcbces",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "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"
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_01H6BLA93rn7a2MAkc739fr3",
+      "name": "record_order_spec",
+      "input": {
+        "product": {
+          "widthMm": {
+            "value": 900,
+            "evidence": [
+              {
+                "quote": "Looking for a 900mm vanity in Ink Black, 600 high, 460 deep",
+                "messageId": "m2"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          },
+          "heightMm": {
+            "value": 600,
+            "evidence": [
+              {
+                "quote": "Looking for a 900mm vanity in Ink Black, 600 high, 460 deep",
+                "messageId": "m2"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          },
+          "depthMm": {
+            "value": 460,
+            "evidence": [
+              {
+                "quote": "Looking for a 900mm vanity in Ink Black, 600 high, 460 deep",
+                "messageId": "m2"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          },
+          "paintColour": {
+            "value": "Ink Black",
+            "evidence": [
+              {
+                "quote": "Looking for a 900mm vanity in Ink Black, 600 high, 460 deep",
+                "messageId": "m2"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          },
+          "stoneTop": {
+            "value": "Grey Terrazzo",
+            "evidence": [
+              {
+                "quote": "Stone top: Grey Terrazzo.",
+                "messageId": "m5"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          },
+          "basin": {
+            "value": "Rectangular Undermount Basin",
+            "evidence": [
+              {
+                "quote": "Basin: Rectangular Undermount Basin.",
+                "messageId": "m5"
+              }
+            ],
+            "candidates": [],
+            "history": []
+          },
+          "taps": {
+            "choice": {
+              "value": "Wall-mounted Mixer, Brushed Brass",
+              "evidence": [
+                {
+                  "quote": "Brushed brass sounds good for the taps – wall-mounted please.",
+                  "messageId": "m5"
+                },
+                {
+                  "quote": "We don't do gold, but our Brushed Brass finish is very close.",
+                  "messageId": "m4"
+                }
+              ],
+              "candidates": [],
+              "history": [
+                {
+                  "value": "gold taps",
+                  "evidence": [
+                    {
+                      "quote": "with gold taps if you do them?",
+                      "messageId": "m3"
+                    }
+                  ]
+                }
+              ]
+            },
+            "quantity": null
+          },
+          "waste": {
+            "value": null,
+            "evidence": [],
+            "candidates": [],
+            "history": []
+          }
+        },
+        "partner": {
+          "value": "Hart Interiors",
+          "evidence": [
+            {
+              "quote": "Our designer at Hart Interiors recommended you",
+              "messageId": "m1"
+            }
+          ],
+          "candidates": [],
+          "history": []
+        },
+        "deliveryTown": {
+          "value": "Leeds",
+          "evidence": [
+            {
+              "quote": "Delivery to our new flat in Leeds",
+              "messageId": "m5"
+            }
+          ],
+          "candidates": [],
+          "history": []
+        },
+        "deliveryWeek": {
+          "value": "the week of 18 January",
+          "evidence": [
+            {
+              "quote": "ideally in the week of 18 January",
+              "messageId": "m5"
+            }
+          ],
+          "candidates": [],
+          "history": []
+        },
+        "notes": []
+      },
+      "caller": {
+        "type": "direct"
+      }
+    }
+  ],
+  "container": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 4078,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 1479,
+    "output_tokens_details": {
+      "thinking_tokens": 484
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
