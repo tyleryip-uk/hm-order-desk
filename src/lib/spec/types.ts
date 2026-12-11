@@ -52,7 +52,20 @@ export interface Approval {
   approvedAt: string;
   /** Taps only: the quantity approved with the taps (missing means 1). For a note, value is the note's text. */
   quantity?: number;
+  /** Set for approvals saved by the app, so they can be found in the history and withdrawn. */
+  id?: string;
 }
+
+/**
+ * What a person can do with a field right now (worked out by checkField, not the UI).
+ *   approve: confirm the value shown (a changed value, or wording that doesn't name the option)
+ *   choose:  pick one of the candidates; a plain OK isn't possible
+ *   none:    nothing to approve, or approval can't fix it (reason says why, if there's one to give)
+ */
+export type FieldAction<T> =
+  | { kind: "approve"; value: T }
+  | { kind: "choose"; options: T[] }
+  | { kind: "none"; reason: string | null };
 
 export interface SpecField<T> {
   /** The latest value, or null if the customer hasn't decided. */
@@ -68,6 +81,8 @@ export interface SpecField<T> {
   problems: string[];
   /** The approval that confirmed this field, if a person approved it. */
   approval: Approval | null;
+  /** What a person can do with this field now. */
+  action: FieldAction<T>;
 }
 
 /** The taps field also has a quantity (a double basin usually has 2 taps). */
@@ -156,5 +171,5 @@ export interface OrderSpec {
 
 /** A field with nothing decided yet. */
 export function emptyField<T>(): SpecField<T> {
-  return { value: null, status: "missing", evidence: [], candidates: [], history: [], problems: [], approval: null };
+  return { value: null, status: "missing", evidence: [], candidates: [], history: [], problems: [], approval: null, action: { kind: "none", reason: null } };
 }

@@ -45,3 +45,22 @@ export function senderLabel(message: Pick<Message, "sender" | "senderName">): st
   if (message.sender === "staff") return "Hollins & Marsh";
   return message.senderName.replace(/\s*<[^>]*>\s*$/, "").trim() || message.senderName;
 }
+
+const UK_TIME = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** An ISO date-time (e.g. when someone approved) → "Fri 11 Dec 2026, 14:05", UK time. */
+export function formatApprovalTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "unknown time";
+  const p = Object.fromEntries(UK_TIME.formatToParts(date).map((part) => [part.type, part.value]));
+  return `${p.weekday} ${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute}`;
+}

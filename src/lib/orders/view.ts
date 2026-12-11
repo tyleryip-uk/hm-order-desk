@@ -4,10 +4,19 @@
  * the exact places to highlight in the messages.
  */
 
+import { approvalFieldLabel, isWithdrawn, type ApprovalEntry, type LogEntry } from "@/lib/approvals/log";
 import type { Message } from "@/lib/conversation/types";
 import { sheetNotes } from "@/lib/sheet/notes";
-import { FIELD_LABELS, formatMessageTime, formatValue, senderLabel, STATUS_LABELS } from "@/lib/spec/labels";
-import { PRODUCT_FIELDS, type Evidence, type FieldStatus, type NoteField, type SpecField } from "@/lib/spec/types";
+import { FIELD_LABELS, formatApprovalTime, formatMessageTime, formatValue, senderLabel, STATUS_LABELS } from "@/lib/spec/labels";
+import {
+  PRODUCT_FIELDS,
+  type Approval,
+  type Evidence,
+  type FieldStatus,
+  type NoteField,
+  type OrderSpec,
+  type SpecField,
+} from "@/lib/spec/types";
 import { findQuoteRanges, type Highlight, type HighlightKind } from "@/lib/text/highlight";
 import { boardCard, type BoardCard } from "./board";
 import type { Order } from "./order";
@@ -40,6 +49,22 @@ export interface Selectable {
   announcement: string;
 }
 
+/** What staff can do with a field, ready to show. */
+export type ActionView =
+  /** One button, e.g. "Approve 1300 mm". */
+  | { kind: "approve"; value: string | number; buttonLabel: string }
+  /** Staff must pick one option, then approve the choice. */
+  | { kind: "choose"; options: { value: string | number; label: string }[] }
+  /** Nothing to do, or why approval can't help. */
+  | { kind: "none"; reason: string | null };
+
+/** "Approved by Priya, Fri 11 Dec 2026, 14:05" and the approval's id (for Withdraw). */
+export interface ApprovedView {
+  label: string;
+  /** Null for an approval without an id (not saved by the app), which can't be withdrawn. */
+  approvalId: string | null;
+}
+
 export interface FieldRowView extends Selectable {
   /** "1300 mm", or "Not given yet". */
   valueText: string;
@@ -52,10 +77,17 @@ export interface FieldRowView extends Selectable {
   /** Catalogue options the customer might mean. */
   candidates: string[];
   problems: string[];
+  action: ActionView;
+  approved: ApprovedView | null;
 }
 
 export interface NoteView extends Selectable {
+  /** The note's exact text: the only thing that can be approved. */
+  text: string;
   verified: boolean;
+  /** True for an unverified suggestion nobody has approved yet. */
+  canApprove: boolean;
+  approved: ApprovedView | null;
   /** "Verified" or "Unverified suggestion: not added to the sheet unless approved". */
   statusLabel: string;
   problems: string[];
@@ -83,6 +115,20 @@ export interface OrderPageView {
   /** What would go in the sheet's Notes column. */
   sheetNotes: string;
   messages: MessageView[];
+  /** Every approval and withdrawal for this order, newest first. */
+  history: HistoryItemView[];
+}
+
+export interface HistoryItemView {
+  id: string;
+  /** e.g. "Approved Width (mm): 1300 mm" or "Withdrew the approval of Width (mm): 1300 mm". */
+  text: string;
+  /** "Priya, Fri 11 Dec 2026, 14:05". */
+  byLine: string;
+  /** The problems staff saw when approving (empty for a withdrawal). */
+  reviewed: string[];
+  /** Approvals only: "In use", "Withdrawn", or why it isn't used. */
+  state: string | null;
 }
 
 export const NOT_GIVEN = "Not given yet";
@@ -91,6 +137,31 @@ export const NOTE_LABELS = {
   unverified: "Unverified suggestion: not added to the sheet unless approved",
   approved: "Unverified suggestion, approved for the sheet",
 } as const;
+
+export const HISTORY_STATES = {
+  inUse: "In use",
+  withdrawn: "Withdrawn",
+  notInUse: "Not in use: it doesn't match what the order shows now",
+} as const;
+
+function approvedView(approval: Approval | null): ApprovedView | null {
+  if (!approval) return null;
+  return {
+    label: `Approved by ${approval.approvedBy}, ${formatApprovalTime(approval.approvedAt)}`,
+    approvalId: approval.id ?? null,
+  };
+}
+
+function actionView(key: string, field: SpecField<string | number>, quantity?: number): ActionView {
+  const action = field.action;
+  if (action.kind === "approve") {
+    return { kind: "approve", value: action.value, buttonLabel: `Approve ${formatValue(key, action.value, quantity)}` };
+  }
+  if (action.kind === "choose") {
+    return { kind: "choose", options: action.options.map((o) => ({ value: o, label: formatValue(key, o, quantity) })) };
+  }
+  return action;
+}
 
 function quoteView(e: Evidence, kind: HighlightKind, messages: Message[], earlierValue?: string): QuoteView {
   const message = messages.find((m) => m.id === e.messageId);
@@ -144,6 +215,8 @@ function fieldRow(
     earlier,
     candidates: field.candidates.map((c) => formatValue(key, c)),
     problems: field.problems,
+    action: actionView(key, field, quantity),
+    approved: approvedView(field.approval),
     quotes,
     highlights: highlightsFor(quotes, messages),
     announcement: selectionAnnouncement(label, quotes),
@@ -156,7 +229,10 @@ function noteView(note: NoteField, index: number, messages: Message[]): NoteView
   return {
     key: `note-${index}`,
     label: note.text,
+    text: note.text,
     verified,
+    canApprove: note.status === "unverified" && note.approval === null,
+    approved: approvedView(note.approval),
     statusLabel: verified ? NOTE_LABELS.verified : note.approval ? NOTE_LABELS.approved : NOTE_LABELS.unverified,
     problems: note.problems,
     quotes,
@@ -177,10 +253,60 @@ function messageView(m: Message): MessageView {
   };
 }
 
-export function orderPageView(order: Order): OrderPageView {
+/** The approval ids the order uses now (field and note approvals). */
+function approvalIdsInUse(spec: OrderSpec | null): Set<string> {
+  if (!spec) return new Set();
+  const all = [
+    ...PRODUCT_FIELDS.map((f) => spec.product[f].approval),
+    spec.details.partner.approval,
+    spec.details.deliveryTown.approval,
+    spec.details.deliveryWeek.approval,
+    ...spec.details.notes.map((n) => n.approval),
+  ];
+  return new Set(all.flatMap((a) => (a?.id ? [a.id] : [])));
+}
+
+function describeApproval(e: Pick<ApprovalEntry, "field" | "value" | "quantity">): string {
+  if (e.field === "note") return `${approvalFieldLabel("note")}: “${e.value}”`;
+  return `${approvalFieldLabel(e.field)}: ${formatValue(e.field, e.value, e.quantity)}`;
+}
+
+/** The order's approval log as a list for staff, newest first. */
+export function approvalHistory(log: LogEntry[], spec: OrderSpec | null): HistoryItemView[] {
+  const inUse = approvalIdsInUse(spec);
+  const byId = new Map(log.filter((e): e is ApprovalEntry => e.type === "approval").map((e) => [e.id, e]));
+  return [...log].reverse().map((e): HistoryItemView => {
+    if (e.type === "withdrawal") {
+      const approval = byId.get(e.approvalId);
+      return {
+        id: e.id,
+        text: `Withdrew the approval of ${approval ? describeApproval(approval) : "an approval"}`,
+        byLine: `${e.withdrawnBy}, ${formatApprovalTime(e.withdrawnAt)}`,
+        reviewed: [],
+        state: null,
+      };
+    }
+    const choice = e.choseFrom ? ` (chosen from ${e.choseFrom.map((v) => formatValue(e.field, v, e.quantity)).join(" or ")})` : "";
+    return {
+      id: e.id,
+      text: `${e.choseFrom ? "Chose" : "Approved"} ${describeApproval(e)}${choice}`,
+      byLine: `${e.approvedBy}, ${formatApprovalTime(e.approvedAt)}`,
+      reviewed: e.reviewed,
+      state: isWithdrawn(log, e.id) ? HISTORY_STATES.withdrawn : inUse.has(e.id) ? HISTORY_STATES.inUse : HISTORY_STATES.notInUse,
+    };
+  });
+}
+
+/** Everything the order page shows. `log` is the order's approval log (for the history). */
+export function orderPageView(order: Order, log: LogEntry[] = []): OrderPageView {
   const { conversation, result } = order;
   const messages = conversation.messages;
-  const base = { card: boardCard(order), model: result.model, messages: messages.map(messageView) };
+  const base = {
+    card: boardCard(order),
+    model: result.model,
+    messages: messages.map(messageView),
+    history: approvalHistory(log, result.ok ? result.spec : null),
+  };
 
   if (!result.ok) {
     return { ...base, error: result.error, product: [], details: [], notes: [], sheetNotes: "" };

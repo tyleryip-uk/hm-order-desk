@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { activeApprovals, type ApprovalEntry, type LogEntry } from "@/lib/approvals/log";
 import { sampleOrder } from "@/test/orders";
 import { buildOrder } from "./order";
-import { NOTE_LABELS, NOT_GIVEN, orderPageView } from "./view";
+import { approvalHistory, HISTORY_STATES, NOTE_LABELS, NOT_GIVEN, orderPageView } from "./view";
 
 const row = (view: ReturnType<typeof orderPageView>, key: string) =>
   [...view.product, ...view.details].find((r) => r.key === key)!;
@@ -104,5 +105,100 @@ describe("an order Claude's answer couldn't be used for", () => {
     expect(view.error).toContain("couldn't be read");
     expect(view.product).toEqual([]);
     expect(view.messages).toHaveLength(1);
+  });
+});
+
+describe("approval controls and history", () => {
+  const at = (minute: number) => `2026-12-11T14:${String(minute).padStart(2, "0")}:00.000Z`;
+  const approval = (id: string, field: ApprovalEntry["field"], value: string | number, minute: number, extra: Partial<ApprovalEntry> = {}): ApprovalEntry => ({
+    type: "approval",
+    id,
+    field,
+    value,
+    reviewed: [],
+    approvedBy: "Priya",
+    approvedAt: at(minute),
+    ...extra,
+  });
+  const withSaved = (name: "raj" | "sophie" | "daniel", log: LogEntry[]) => orderPageView(sampleOrder(name, activeApprovals(log)), log);
+
+  it("offers a named Approve button for a changed value", () => {
+    expect(row(orderPageView(sampleOrder("sophie")), "widthMm").action).toEqual({ kind: "approve", value: 1300, buttonLabel: "Approve 1300 mm" });
+    expect(row(orderPageView(sampleOrder("daniel")), "taps").action).toMatchObject({ buttonLabel: "Approve Wall-mounted Mixer, Brushed Brass" });
+  });
+
+  it("offers a choice when the words don't say which option", () => {
+    expect(row(orderPageView(sampleOrder("raj")), "paintColour").action).toEqual({
+      kind: "choose",
+      options: [
+        { value: "Lichen Green", label: "Lichen Green" },
+        { value: "Forest Green", label: "Forest Green" },
+      ],
+    });
+  });
+
+  it("shows who approved a field, with the id to withdraw it", () => {
+    const view = withSaved("sophie", [approval("a1", "widthMm", 1300, 5)]);
+    expect(row(view, "widthMm")).toMatchObject({
+      status: "confirmed",
+      action: { kind: "none", reason: null },
+      approved: { label: "Approved by Priya, Fri 11 Dec 2026, 14:05", approvalId: "a1" },
+    });
+    expect(view.card.summary).toBe("Needs staff check: stone top");
+  });
+
+  it("lists the history newest first, with what was checked and whether it's in use", () => {
+    const log: LogEntry[] = [
+      approval("a1", "widthMm", 1300, 5, { reviewed: ["Changed: was 1100 mm"] }),
+      approval("a2", "stoneTop", "Arabescato Marble", 6),
+      { type: "withdrawal", id: "w1", approvalId: "a2", withdrawnBy: "Sam", withdrawnAt: at(9) },
+      approval("a3", "stoneTop", "White Quartz", 10),
+    ];
+    expect(withSaved("sophie", log).history).toEqual([
+      {
+        id: "a3",
+        text: "Approved Stone top: White Quartz",
+        byLine: "Priya, Fri 11 Dec 2026, 14:10",
+        reviewed: [],
+        state: HISTORY_STATES.notInUse,
+      },
+      { id: "w1", text: "Withdrew the approval of Stone top: Arabescato Marble", byLine: "Sam, Fri 11 Dec 2026, 14:09", reviewed: [], state: null },
+      { id: "a2", text: "Approved Stone top: Arabescato Marble", byLine: "Priya, Fri 11 Dec 2026, 14:06", reviewed: [], state: HISTORY_STATES.withdrawn },
+      {
+        id: "a1",
+        text: "Approved Width (mm): 1300 mm",
+        byLine: "Priya, Fri 11 Dec 2026, 14:05",
+        reviewed: ["Changed: was 1100 mm"],
+        state: HISTORY_STATES.inUse,
+      },
+    ]);
+  });
+
+  it("describes a choice and a note approval", () => {
+    const choice = approval("c1", "paintColour", "Forest Green", 1, { choseFrom: ["Lichen Green", "Forest Green"] });
+    expect(withSaved("raj", [choice]).history[0].text).toBe("Chose Paint colour: Forest Green (chosen from Lichen Green or Forest Green)");
+    const note = approval("n1", "note", "Customer wants soft-close drawers", 2);
+    expect(approvalHistory([note], null)[0]).toMatchObject({
+      text: "Approved Note for the sheet: “Customer wants soft-close drawers”",
+      state: HISTORY_STATES.notInUse,
+    });
+  });
+
+  it("an unverified note can be approved until someone does, then shows who", () => {
+    const order = sampleOrder("emma");
+    if (!order.result.ok) throw new Error("expected a result");
+    const note = { text: "Customer wants soft-close drawers", status: "unverified" as const, evidence: [], problems: [], approval: null };
+    order.result.spec.details.notes.push(note);
+    expect(orderPageView(order).notes.at(-1)).toMatchObject({ canApprove: true, approved: null, text: note.text });
+    order.result.spec.details.notes[order.result.spec.details.notes.length - 1] = {
+      ...note,
+      approval: { id: "n1", field: "note", value: note.text, approvedBy: "Priya", approvedAt: at(3) },
+    };
+    expect(orderPageView(order).notes.at(-1)).toMatchObject({
+      canApprove: false,
+      statusLabel: NOTE_LABELS.approved,
+      approved: { label: "Approved by Priya, Fri 11 Dec 2026, 14:03", approvalId: "n1" },
+    });
+    expect(orderPageView(order).notes[0]).toMatchObject({ verified: true, canApprove: false });
   });
 });

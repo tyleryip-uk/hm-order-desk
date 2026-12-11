@@ -1,13 +1,14 @@
 "use client";
 
 /**
- * The order page's field table and conversation. Selecting a field or note highlights its
- * quotes in the messages. All the working-out is done in src/lib/orders/view.ts; this
- * component only keeps track of what's selected.
+ * The order page's field table, approval controls, history and conversation. Selecting a
+ * field or note highlights its quotes in the messages. All the working-out is done in
+ * src/lib/orders/view.ts; this component only keeps track of what's selected and passes
+ * approval clicks up (the rules that check them are in src/lib/approvals/log.ts).
  */
 
 import { useEffect, useState } from "react";
-import type { FieldRowView, MessageView, NoteView, OrderPageView, QuoteView, Selectable } from "@/lib/orders/view";
+import type { ApprovedView, FieldRowView, HistoryItemView, MessageView, NoteView, OrderPageView, QuoteView, Selectable } from "@/lib/orders/view";
 import { splitIntoSegments, type Highlight } from "@/lib/text/highlight";
 
 const WIDE_SCREEN = "(min-width: 64rem)";
@@ -19,7 +20,14 @@ function goToMessage(messageId: string) {
   el.focus({ preventScroll: true });
 }
 
-export function OrderWorkspace({ view }: { view: OrderPageView }) {
+/** Approval actions. Null until the saved approvals have been read, so nothing can be approved twice. */
+export interface ApprovalControls {
+  approveField: (field: string, value: string | number | null) => void;
+  approveNote: (text: string) => void;
+  withdraw: (approvalId: string) => void;
+}
+
+export function OrderWorkspace({ view, controls }: { view: OrderPageView; controls: ApprovalControls | null }) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const items: Selectable[] = [...view.product, ...view.details, ...view.notes];
   const selected = items.find((i) => i.key === selectedKey) ?? null;
@@ -43,14 +51,15 @@ export function OrderWorkspace({ view }: { view: OrderPageView }) {
           <p className="hint">Select a field to see the customer&apos;s own words in the conversation.</p>
         )}
         {view.product.length > 0 && (
-          <FieldTable caption="Vanity unit" rows={view.product} selectedKey={selectedKey} onToggle={toggle} onClear={clear} />
+          <FieldTable caption="Vanity unit" rows={view.product} selectedKey={selectedKey} onToggle={toggle} onClear={clear} controls={controls} />
         )}
         {view.details.length > 0 && (
-          <FieldTable caption="Order details" rows={view.details} selectedKey={selectedKey} onToggle={toggle} onClear={clear} />
+          <FieldTable caption="Order details" rows={view.details} selectedKey={selectedKey} onToggle={toggle} onClear={clear} controls={controls} />
         )}
         {!view.error && (
-          <Notes notes={view.notes} sheetNotes={view.sheetNotes} selectedKey={selectedKey} onToggle={toggle} onClear={clear} />
+          <Notes notes={view.notes} sheetNotes={view.sheetNotes} selectedKey={selectedKey} onToggle={toggle} onClear={clear} controls={controls} />
         )}
+        <History items={view.history} />
       </section>
 
       <section className="conversation" aria-labelledby="conversation-heading" tabIndex={0}>
@@ -73,9 +82,9 @@ export function OrderWorkspace({ view }: { view: OrderPageView }) {
   );
 }
 
-type SelectProps = { selectedKey: string | null; onToggle: (key: string) => void; onClear: () => void };
+type SelectProps = { selectedKey: string | null; onToggle: (key: string) => void; onClear: () => void; controls: ApprovalControls | null };
 
-function FieldTable({ caption, rows, selectedKey, onToggle, onClear }: { caption: string; rows: FieldRowView[] } & SelectProps) {
+function FieldTable({ caption, rows, selectedKey, onToggle, onClear, controls }: { caption: string; rows: FieldRowView[] } & SelectProps) {
   return (
     <table className="fields">
       <caption>{caption}</caption>
@@ -90,7 +99,7 @@ function FieldTable({ caption, rows, selectedKey, onToggle, onClear }: { caption
         {rows.map((row) => {
           const isSelected = row.key === selectedKey;
           return (
-            <FieldRow key={row.key} row={row} isSelected={isSelected} onToggle={onToggle} onClear={onClear} />
+            <FieldRow key={row.key} row={row} isSelected={isSelected} onToggle={onToggle} onClear={onClear} controls={controls} />
           );
         })}
       </tbody>
@@ -98,7 +107,19 @@ function FieldTable({ caption, rows, selectedKey, onToggle, onClear }: { caption
   );
 }
 
-function FieldRow({ row, isSelected, onToggle, onClear }: { row: FieldRowView; isSelected: boolean; onToggle: (key: string) => void; onClear: () => void }) {
+function FieldRow({
+  row,
+  isSelected,
+  onToggle,
+  onClear,
+  controls,
+}: {
+  row: FieldRowView;
+  isSelected: boolean;
+  onToggle: (key: string) => void;
+  onClear: () => void;
+  controls: ApprovalControls | null;
+}) {
   const detailsId = `quotes-${row.key}`;
   return (
     <>
@@ -125,6 +146,8 @@ function FieldRow({ row, isSelected, onToggle, onClear }: { row: FieldRowView; i
               ))}
             </ul>
           )}
+          <FieldAction row={row} controls={controls} />
+          <Approved approved={row.approved} controls={controls} />
         </td>
         <td className="status-cell">
           <span className={`status status-${row.status}`}>{row.statusLabel}</span>
@@ -141,7 +164,7 @@ function FieldRow({ row, isSelected, onToggle, onClear }: { row: FieldRowView; i
   );
 }
 
-function Notes({ notes, sheetNotes, selectedKey, onToggle, onClear }: { notes: NoteView[]; sheetNotes: string } & SelectProps) {
+function Notes({ notes, sheetNotes, selectedKey, onToggle, onClear, controls }: { notes: NoteView[]; sheetNotes: string } & SelectProps) {
   return (
     <div className="notes">
       <h3>Notes</h3>
@@ -164,6 +187,15 @@ function Notes({ notes, sheetNotes, selectedKey, onToggle, onClear }: { notes: N
                   {note.label}
                 </button>{" "}
                 <span className={`status ${note.verified ? "status-confirmed" : "status-unverified"}`}>{note.statusLabel}</span>
+                {note.canApprove && controls && (
+                  <div className="approve-controls">
+                    <p className="secondary">Approving adds this exact text to the sheet&apos;s Notes column. It stays marked unverified.</p>
+                    <button type="button" className="approve-button" onClick={() => controls.approveNote(note.text)}>
+                      Approve this exact text for the sheet
+                    </button>
+                  </div>
+                )}
+                <Approved approved={note.approved} controls={controls} />
                 {isSelected && (
                   <div id={detailsId}>
                     <QuoteList item={note} onClear={onClear} />
@@ -176,6 +208,107 @@ function Notes({ notes, sheetNotes, selectedKey, onToggle, onClear }: { notes: N
       )}
       <p className="sheet-notes">
         <strong>Notes column in the sheet:</strong> {sheetNotes === "" ? "nothing" : `“${sheetNotes}”`}
+      </p>
+    </div>
+  );
+}
+
+/** Approve, or choose one of the candidates, or why approval can't help. */
+function FieldAction({ row, controls }: { row: FieldRowView; controls: ApprovalControls | null }) {
+  const [choice, setChoice] = useState<string | null>(null);
+  const action = row.action;
+
+  if (action.kind === "none") return action.reason ? <p className="cant-approve">{action.reason}</p> : null;
+  if (!controls) return null;
+
+  if (action.kind === "approve") {
+    return (
+      <div className="approve-controls">
+        <button type="button" className="approve-button" onClick={() => controls.approveField(row.key, action.value)}>
+          {action.buttonLabel}
+        </button>
+      </div>
+    );
+  }
+
+  const groupName = `choose-${row.key}`;
+  return (
+    <fieldset className="approve-controls choose">
+      <legend>Choose the {row.label.toLowerCase()} the customer meant</legend>
+      {action.options.map((o) => (
+        <label key={String(o.value)} className="choice">
+          <input
+            type="radio"
+            name={groupName}
+            value={String(o.value)}
+            checked={choice === String(o.value)}
+            onChange={() => setChoice(String(o.value))}
+          />{" "}
+          {o.label}
+        </label>
+      ))}
+      <button
+        type="button"
+        className="approve-button"
+        onClick={() => controls.approveField(row.key, action.options.find((o) => String(o.value) === choice)?.value ?? null)}
+      >
+        Approve choice
+      </button>
+    </fieldset>
+  );
+}
+
+/** "Approved by Priya, …" with a Withdraw button. */
+function Approved({ approved, controls }: { approved: ApprovedView | null; controls: ApprovalControls | null }) {
+  if (!approved) return null;
+  const { approvalId } = approved;
+  return (
+    <p className="approved">
+      {approved.label}
+      {approvalId && controls && (
+        <>
+          {" "}
+          <button type="button" className="link-button" onClick={() => controls.withdraw(approvalId)}>
+            Withdraw
+          </button>
+        </>
+      )}
+    </p>
+  );
+}
+
+function History({ items }: { items: HistoryItemView[] }) {
+  return (
+    <div className="history">
+      <h3>Approval history</h3>
+      {items.length === 0 ? (
+        <p>No approvals yet.</p>
+      ) : (
+        <ol className="history-list">
+          {items.map((item) => (
+            <li key={item.id}>
+              <p>
+                <strong>{item.text}</strong>
+                {item.state && <span className="history-state"> · {item.state}</span>}
+              </p>
+              <p className="secondary">{item.byLine}</p>
+              {item.reviewed.length > 0 && (
+                <details>
+                  <summary>What was checked</summary>
+                  <ul>
+                    {item.reviewed.map((r) => (
+                      <li key={r}>{r}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="secondary">
+        Approvals are never changed or deleted: withdrawing one adds a new entry here. (In this prototype, Reset demo clears
+        them all.)
       </p>
     </div>
   );

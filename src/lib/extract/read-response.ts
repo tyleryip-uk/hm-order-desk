@@ -3,11 +3,11 @@
  * Pure: no API calls. Used by extract.server.ts and by the tests (with recorded replies).
  *
  * Any failure (a refusal, a cut-off reply, no tool call, an answer that doesn't fit the
- * schema, an API error) stops here with a plain-English message, and the order stays in
+ * schema) stops here with a plain-English message, and the order stays in
  * "Needs review". Every result records which model produced it.
  */
 
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import type { Conversation } from "@/lib/conversation/types";
 import { buildOrderSpec, type OrderProposal } from "@/lib/spec/build";
 import type { Approval, OrderSpec } from "@/lib/spec/types";
@@ -71,30 +71,4 @@ export function extractionFromReply(
   const read = readExtractionReply(reply);
   if (!read.ok) return read;
   return { ok: true, proposal: read.proposal, model: read.model, spec: buildOrderSpec(read.proposal, conversation, approvals) };
-}
-
-/**
- * A plain-English message for an error thrown while calling Claude. Never includes the
- * API key or the raw error text (which could contain request details).
- */
-export function describeApiError(error: unknown): string {
-  let problem: string;
-  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-    problem = "The Order Desk couldn't sign in to Claude: the API key is wrong or has no access.";
-  } else if (error instanceof Anthropic.RateLimitError) {
-    problem = "Claude is getting too many requests right now. Try again in a minute.";
-  } else if (error instanceof Anthropic.APIConnectionTimeoutError) {
-    problem = "Claude took too long to answer.";
-  } else if (error instanceof Anthropic.APIConnectionError) {
-    problem = "The Order Desk couldn't reach Claude (network problem).";
-  } else if (error instanceof Anthropic.InternalServerError) {
-    problem = `Claude had a problem on its side (error ${error.status}). Try again later.`;
-  } else if (error instanceof Anthropic.APIError) {
-    problem = `Claude rejected the request (error ${error.status ?? "unknown"}).`;
-  } else if (error instanceof Anthropic.CredentialsError) {
-    problem = "The Order Desk isn't set up to use Claude: the API key is missing.";
-  } else {
-    problem = "Something went wrong while asking Claude.";
-  }
-  return `${problem} ${NEEDS_REVIEW}`;
 }

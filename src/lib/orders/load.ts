@@ -8,7 +8,7 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildOrder, type Order } from "./order";
+import { buildOrder, type Order, type OrderFiles } from "./order";
 import { replyFile, SAMPLE_ORDERS, type SampleOrder } from "./samples";
 
 // The folders are written out in full (data/conversations, data/recorded-replies, as in
@@ -29,8 +29,27 @@ function readRecordedReply(file: string): string | null {
   }
 }
 
+function files(sample: SampleOrder): OrderFiles {
+  return {
+    id: sample.id,
+    conversationText: readConversation(sample.conversationFile),
+    replyText: readRecordedReply(replyFile(sample.short)),
+  };
+}
+
 function load(sample: SampleOrder): Order {
-  return buildOrder(sample.id, readConversation(sample.conversationFile), readRecordedReply(replyFile(sample.short)));
+  const f = files(sample);
+  return buildOrder(f.id, f.conversationText, f.replyText);
+}
+
+export function loadSampleOrderFiles(): OrderFiles[] {
+  return SAMPLE_ORDERS.map(files);
+}
+
+/** The files for the order with this id, or null if there isn't one. */
+export function loadSampleOrderFilesById(id: string): OrderFiles | null {
+  const sample = SAMPLE_ORDERS.find((o) => o.id === id);
+  return sample ? files(sample) : null;
 }
 
 export function loadSampleOrders(): Order[] {

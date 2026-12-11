@@ -14,7 +14,8 @@ import { getModel } from "@/lib/config";
 import type { Conversation } from "@/lib/conversation/types";
 import type { Approval } from "@/lib/spec/types";
 import { buildExtractionRequest } from "./prompt";
-import { describeApiError, extractionFromReply, type ExtractionResult } from "./read-response";
+import { describeApiError } from "./api-errors";
+import { extractionFromReply, type ExtractionResult } from "./read-response";
 import { retryLogger } from "./retry-log";
 
 /** Sends one conversation to Claude and returns the raw reply. Throws on API errors. */

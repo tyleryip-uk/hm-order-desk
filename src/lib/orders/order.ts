@@ -17,6 +17,22 @@ export interface Order {
   result: ExtractionResult;
 }
 
+/**
+ * The files behind one order. The pages send these to the browser, which builds the order
+ * with the approvals saved there (prototype only: a real version would keep approvals on
+ * the server and build the order there).
+ */
+export interface OrderFiles {
+  id: string;
+  conversationText: string | null;
+  replyText: string | null;
+}
+
+/** Builds the order from its files and the approvals in its log (withdrawn ones left out). */
+export function buildOrderFromFiles(files: OrderFiles, approvals: Approval[] = []): Order {
+  return buildOrder(files.id, files.conversationText, files.replyText, approvals);
+}
+
 const EMPTY_CONVERSATION: Conversation = { customer: null, channel: null, messages: [] };
 
 function looksLikeReply(value: unknown): value is ExtractionReply {

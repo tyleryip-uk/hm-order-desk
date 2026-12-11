@@ -17,7 +17,7 @@ import {
   suggestCandidates,
 } from "@/lib/evidence/support";
 import { normaliseText } from "@/lib/text/normalise";
-import { decideStatus } from "./status";
+import { decideAction, decideStatus } from "./status";
 import type { ApprovableField, Approval, Evidence, SpecField } from "./types";
 
 type Value = string | number;
@@ -211,6 +211,15 @@ export function checkField<T extends Value>(
     approved: applied !== null,
   });
 
+  const action = decideAction({
+    value,
+    candidates,
+    evidenceOk,
+    blockingProblems: blocking,
+    reviewReasons: review,
+    approved: applied !== null,
+  });
+
   const confirmedOrMissing = status === "confirmed" || status === "missing";
   return {
     value,
@@ -220,5 +229,6 @@ export function checkField<T extends Value>(
     history: history.map((h) => ({ value: h.value, evidence: h.check.quotes.map(toEvidence) })),
     problems: confirmedOrMissing ? [] : [...evidenceProblems, ...blocking, ...review],
     approval: applied,
+    action,
   };
 }

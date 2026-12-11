@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DemoBanner } from "./demo-banner";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,9 +16,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a className="skip-link" href="#main">
           Skip to main content
         </a>
-        <div className="sample-banner" role="note">
-          <strong>Sample data: fictional customers</strong>
-        </div>
+        <DemoBanner />
         <header className="site-header">
           <Link href="/" className="site-name">
             Hollins &amp; Marsh · Order Desk

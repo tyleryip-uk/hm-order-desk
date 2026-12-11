@@ -22,7 +22,10 @@ only ever use these saved replies: opening a page never calls Claude.
 - **Order board (`/`)**: one card per order, sorted by action needed (Needs staff check, then
   Waiting on customer, then Ready to quote; newest customer message first in each group).
 - **Order page (`/orders/[id]`)**: the field table beside the conversation (stacked on narrow
-  screens). Selecting a field or note highlights the customer's words it came from.
+  screens). Selecting a field or note highlights the customer's words it came from. Staff approve
+  changed values, choose between candidates when the customer's words don't say which option, and
+  approve unverified note suggestions (exact text only). Approval never clears an unverified quote
+  or a catalogue or rule problem. Every approval and withdrawal is listed in the approval history.
 
 ## Known limits
 
@@ -31,6 +34,11 @@ only ever use these saved replies: opening a page never calls Claude.
   Cache Components), so the response has already started streaming before the page knows the
   order doesn't exist, and `dynamicParams = false` isn't available with Cache Components.
   Next.js adds a `noindex` tag to the not-found page. Revisit when orders come from real storage.
+- **Approvals are saved only in the browser** (localStorage), keyed per order, as an add-only log
+  of approvals and withdrawals. The board and order page rebuild each order in the browser from the
+  saved conversation and Claude's recorded answer, using the same checks as the tests. There is no
+  sign-in: staff type their name. A real version would store approvals on the server, behind staff
+  sign-in, so the whole team sees the same history. "Reset demo" clears them.
 - **No browser tests yet.** Keyboard and narrow-window checks were done by hand; a small
   Playwright suite is planned after the approvals step.
 
@@ -42,4 +50,4 @@ A real deployment would process customers' personal data (names, contact details
 messages) and must comply with UK GDPR. At minimum: a lawful basis and an updated privacy notice;
 a data processing agreement with Anthropic and any other processors; keeping only what is needed
 and deleting conversations after an agreed period; restricting access to staff; and checking where
-data is processed and stored.
+data is processed and stored. Approval records hold staff names, so they need the same care.

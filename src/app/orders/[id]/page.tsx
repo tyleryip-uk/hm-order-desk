@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { loadSampleOrder, sampleOrderIds } from "@/lib/orders/load";
-import { orderPageView } from "@/lib/orders/view";
-import { OrderWorkspace } from "./order-workspace";
+import { loadSampleOrder, loadSampleOrderFilesById, sampleOrderIds } from "@/lib/orders/load";
+import { OrderView } from "./order-view";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -39,40 +38,7 @@ export default function OrderPage({ params }: Props) {
 
 async function OrderContent({ params }: Props) {
   const { id } = await params;
-  const order = loadSampleOrder(id);
-  if (!order) notFound();
-  const view = orderPageView(order);
-  const { card } = view;
-
-  return (
-    <>
-      <h1>{card.customer}</h1>
-      <p className="order-summary">
-        <span className={`group-tag group-${card.group}`}>{card.groupLabel}</span> {card.summary}
-      </p>
-      <dl className="order-facts">
-        <div>
-          <dt>First contact</dt>
-          <dd>{card.channel}</dd>
-        </div>
-        <div>
-          <dt>Last customer message</dt>
-          <dd>{card.lastCustomerMessageLabel}</dd>
-        </div>
-        <div>
-          <dt>Read by</dt>
-          <dd>{view.model ? `Claude (${view.model}), from a saved answer` : "Not read yet"}</dd>
-        </div>
-      </dl>
-
-      {view.error && (
-        <div className="error-box">
-          <h2>Claude&apos;s answer couldn&apos;t be used</h2>
-          <p>{view.error}</p>
-        </div>
-      )}
-
-      <OrderWorkspace view={view} />
-    </>
-  );
+  const files = loadSampleOrderFilesById(id);
+  if (!files) notFound();
+  return <OrderView files={files} />;
 }

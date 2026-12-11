@@ -537,3 +537,127 @@ h3 {
   text-decoration: underline 2px dashed #374151;
   text-underline-offset: 0.2em;
 }
+
+/* Prototype banner: Reset demo */
+.sample-banner p {
+  display: inline;
+}
+
+.small-button {
+  font: inherit;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid #8a6d00;
+  border-radius: 0.3rem;
+  background: #ffffff;
+  color: #3d3000;
+  cursor: pointer;
+}
+
+.banner-message:not(:empty) {
+  display: block;
+  margin-top: 0.25rem;
+  font-weight: 600;
+}
+
+/* Approvals */
+.staff-name {
+  margin: 1rem 0 0.5rem;
+}
+
+.staff-name label {
+  display: block;
+  font-weight: 600;
+}
+
+.staff-name input {
+  font: inherit;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.3rem;
+  width: min(20rem, 100%);
+}
+
+.action-message {
+  min-height: 1.5rem;
+  margin-bottom: 0.5rem;
+  color: #14532d;
+  font-weight: 600;
+}
+
+.action-message.action-problem {
+  color: #b91c1c;
+}
+
+.approve-controls {
+  margin-top: 0.5rem;
+}
+
+fieldset.approve-controls {
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  padding: 0.4rem 0.6rem 0.6rem;
+}
+
+fieldset.approve-controls legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+.choice {
+  display: block;
+}
+
+.approve-button {
+  font: inherit;
+  margin-top: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border: 2px solid #14532d;
+  border-radius: 0.3rem;
+  background: #ffffff;
+  color: #14532d;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.approve-button:hover {
+  background: #e8f5ec;
+}
+
+.cant-approve {
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.approved {
+  margin-top: 0.35rem;
+  color: #14532d;
+}
+
+.history {
+  margin-top: 1.5rem;
+}
+
+.history h3 {
+  margin-bottom: 0.5rem;
+}
+
+.history-list {
+  list-style: none;
+  padding: 0;
+}
+
+.history-list > li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.history-state {
+  color: var(--muted);
+}
+
+.history details ul {
+  margin: 0.25rem 0 0;
+}
