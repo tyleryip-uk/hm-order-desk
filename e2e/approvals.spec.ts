@@ -4,12 +4,10 @@
  */
 
 import { expect, test, type Page } from "@playwright/test";
-
-const NAME_LABEL = "Your name (shown on every approval)";
+import { NAME_LABEL, openOrder } from "./helpers";
 
 async function openRaj(page: Page) {
-  await page.goto("/orders/raj-patel");
-  await expect(page.getByText("Checking approvals saved in this browser…")).toHaveCount(0);
+  await openOrder(page, "raj-patel");
   await page.getByLabel(NAME_LABEL).fill("Priya");
 }
 

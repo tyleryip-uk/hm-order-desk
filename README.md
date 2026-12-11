@@ -39,9 +39,10 @@ only ever use these saved replies: opening a page never calls Claude.
   saved conversation and Claude's recorded answer, using the same checks as the tests. There is no
   sign-in: staff type their name. A real version would store approvals on the server, behind staff
   sign-in, so the whole team sees the same history. "Reset demo" clears them.
-- **Browser tests are just starting.** `npm run test:e2e` (Playwright, in `e2e/`) covers the
-  "choose an option first" message on the order page. Other keyboard and narrow-window checks
-  were done by hand. Before the first run: `npx playwright install chromium`.
+- **Browser tests cover the approval flow only.** `npm run test:e2e` (Playwright, in `e2e/`)
+  checks the board order, approving Sophie's changes (order page and board), keyboard-only
+  approval, the "choose an option first" message and Reset demo. Narrow-window checks are still
+  done by hand. Before the first run: `npx playwright install chromium`.
 
 ## Data and privacy
 
