@@ -83,7 +83,8 @@ will trust and actually use." Every design decision should serve that.
 - `npm run lint`: ESLint
 - `npm run build`: production build
 - `npm run record-fixtures`: calls the live Claude API (costs money) for the four sample
-  conversations and saves the response bodies to `src/test/fixtures/extraction/`. Run by hand only
+  conversations and saves the response bodies to `data/recorded-replies/`. The app's sample
+  orders and the tests use these recordings, so pages never call the live API. Run by hand only
 
 ## Settings (`.env.local`, see `.env.example`)
 

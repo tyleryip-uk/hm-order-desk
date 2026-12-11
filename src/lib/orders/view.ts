@@ -1,0 +1,215 @@
+/**
+ * Everything the order page shows, worked out in advance so the page components only
+ * display it: the field table, the notes, the conversation, and for each field or note
+ * the exact places to highlight in the messages.
+ */
+
+import type { Message } from "@/lib/conversation/types";
+import { sheetNotes } from "@/lib/sheet/notes";
+import { FIELD_LABELS, formatMessageTime, formatValue, senderLabel, STATUS_LABELS } from "@/lib/spec/labels";
+import { PRODUCT_FIELDS, type Evidence, type FieldStatus, type NoteField, type SpecField } from "@/lib/spec/types";
+import { findQuoteRanges, type Highlight, type HighlightKind } from "@/lib/text/highlight";
+import { boardCard, type BoardCard } from "./board";
+import type { Order } from "./order";
+
+export interface QuoteView {
+  quote: string;
+  messageId: string;
+  /** "Emma Clarke" or "Hollins & Marsh". */
+  senderLabel: string;
+  senderIsCustomer: boolean;
+  timeLabel: string;
+  /** False if the quote wasn't found word for word in its message. */
+  found: boolean;
+  problem?: string;
+  kind: HighlightKind;
+  /** For an earlier choice: the value it was for, e.g. "1100 mm". */
+  earlierValue?: string;
+}
+
+/** Something staff can select to see its quotes: a field or a note. */
+export interface Selectable {
+  /** e.g. "widthMm" or "note-0". */
+  key: string;
+  /** e.g. "Width (mm)" or the note's text. */
+  label: string;
+  quotes: QuoteView[];
+  /** Where to highlight, per message id. */
+  highlights: Record<string, Highlight[]>;
+  /** Read out by screen readers when this is selected. */
+  announcement: string;
+}
+
+export interface FieldRowView extends Selectable {
+  /** "1300 mm", or "Not given yet". */
+  valueText: string;
+  /** False if there's no value yet. */
+  given: boolean;
+  status: FieldStatus;
+  statusLabel: string;
+  /** "1100 mm (Wed 11 Nov 2026, 14:22)", oldest first. */
+  earlier: string[];
+  /** Catalogue options the customer might mean. */
+  candidates: string[];
+  problems: string[];
+}
+
+export interface NoteView extends Selectable {
+  verified: boolean;
+  /** "Verified" or "Unverified suggestion: not added to the sheet unless approved". */
+  statusLabel: string;
+  problems: string[];
+}
+
+export interface MessageView {
+  id: string;
+  senderLabel: string;
+  senderIsCustomer: boolean;
+  timeLabel: string;
+  channel: string;
+  subject?: string;
+  text: string;
+}
+
+export interface OrderPageView {
+  card: BoardCard;
+  /** Plain-English reason, if Claude's answer couldn't be used. */
+  error: string | null;
+  /** The model that produced the result, if known. */
+  model: string | null;
+  product: FieldRowView[];
+  details: FieldRowView[];
+  notes: NoteView[];
+  /** What would go in the sheet's Notes column. */
+  sheetNotes: string;
+  messages: MessageView[];
+}
+
+export const NOT_GIVEN = "Not given yet";
+export const NOTE_LABELS = {
+  verified: "Verified",
+  unverified: "Unverified suggestion: not added to the sheet unless approved",
+  approved: "Unverified suggestion, approved for the sheet",
+} as const;
+
+function quoteView(e: Evidence, kind: HighlightKind, messages: Message[], earlierValue?: string): QuoteView {
+  const message = messages.find((m) => m.id === e.messageId);
+  return {
+    quote: e.quote,
+    messageId: e.messageId,
+    senderLabel: message ? senderLabel(message) : "Unknown sender",
+    senderIsCustomer: message?.sender === "customer",
+    timeLabel: formatMessageTime(e.timestamp),
+    found: e.verified,
+    ...(e.problem ? { problem: e.problem } : {}),
+    kind,
+    ...(earlierValue !== undefined ? { earlierValue } : {}),
+  };
+}
+
+/** Highlights for the quotes that were found, grouped by message. */
+function highlightsFor(quotes: QuoteView[], messages: Message[]): Record<string, Highlight[]> {
+  const byMessage: Record<string, Highlight[]> = {};
+  for (const q of quotes.filter((q) => q.found)) {
+    const message = messages.find((m) => m.id === q.messageId);
+    if (!message) continue;
+    const ranges = findQuoteRanges(message.text, q.quote).map((r) => ({ ...r, kind: q.kind }));
+    (byMessage[q.messageId] ??= []).push(...ranges);
+  }
+  return byMessage;
+}
+
+function fieldRow(
+  key: string,
+  label: string,
+  field: SpecField<string | number>,
+  messages: Message[],
+  quantity?: number,
+): FieldRowView {
+  const quotes = [
+    ...field.evidence.map((e) => quoteView(e, "current", messages)),
+    ...field.history.flatMap((h) => h.evidence.map((e) => quoteView(e, "earlier", messages, formatValue(key, h.value)))),
+  ];
+  const earlier = field.history.map((h) => {
+    const time = h.evidence.find((e) => e.verified && e.sender === "customer")?.timestamp ?? h.evidence[0]?.timestamp ?? null;
+    return `${formatValue(key, h.value)} (${formatMessageTime(time)})`;
+  });
+  return {
+    key,
+    label,
+    valueText: field.value === null ? NOT_GIVEN : formatValue(key, field.value, quantity),
+    given: field.value !== null,
+    status: field.status,
+    statusLabel: STATUS_LABELS[field.status],
+    earlier,
+    candidates: field.candidates.map((c) => formatValue(key, c)),
+    problems: field.problems,
+    quotes,
+    highlights: highlightsFor(quotes, messages),
+    announcement: selectionAnnouncement(label, quotes),
+  };
+}
+
+function noteView(note: NoteField, index: number, messages: Message[]): NoteView {
+  const quotes = note.evidence.map((e) => quoteView(e, "current", messages));
+  const verified = note.status === "confirmed";
+  return {
+    key: `note-${index}`,
+    label: note.text,
+    verified,
+    statusLabel: verified ? NOTE_LABELS.verified : note.approval ? NOTE_LABELS.approved : NOTE_LABELS.unverified,
+    problems: note.problems,
+    quotes,
+    highlights: highlightsFor(quotes, messages),
+    announcement: selectionAnnouncement(note.text, quotes),
+  };
+}
+
+function messageView(m: Message): MessageView {
+  return {
+    id: m.id,
+    senderLabel: senderLabel(m),
+    senderIsCustomer: m.sender === "customer",
+    timeLabel: formatMessageTime(m.timestamp),
+    channel: m.channel,
+    ...(m.subject ? { subject: m.subject } : {}),
+    text: m.text,
+  };
+}
+
+export function orderPageView(order: Order): OrderPageView {
+  const { conversation, result } = order;
+  const messages = conversation.messages;
+  const base = { card: boardCard(order), model: result.model, messages: messages.map(messageView) };
+
+  if (!result.ok) {
+    return { ...base, error: result.error, product: [], details: [], notes: [], sheetNotes: "" };
+  }
+
+  const { product, details } = result.spec;
+  return {
+    ...base,
+    error: null,
+    product: PRODUCT_FIELDS.map((f) =>
+      fieldRow(f, FIELD_LABELS[f], product[f], messages, f === "taps" ? product.taps.quantity : undefined),
+    ),
+    details: (["partner", "deliveryTown", "deliveryWeek"] as const).map((f) => fieldRow(f, FIELD_LABELS[f], details[f], messages)),
+    notes: details.notes.map((n, i) => noteView(n, i, messages)),
+    sheetNotes: sheetNotes(result.spec),
+  };
+}
+
+/** "2 quotes highlighted, from Emma Clarke (Mon 16 Nov 2026, 09:12) and …" for screen readers. */
+export function selectionAnnouncement(label: string, quotes: QuoteView[]): string {
+  const found = quotes.filter((q) => q.found);
+  const missing = quotes.length - found.length;
+  if (quotes.length === 0) return `${label}: no quotes from the conversation.`;
+  const sources = [...new Set(found.map((q) => `${q.senderLabel} (${q.timeLabel})`))];
+  const parts = [
+    found.length > 0
+      ? `${found.length} ${found.length === 1 ? "quote" : "quotes"} highlighted, from ${sources.join(" and ")}`
+      : "No quotes could be highlighted",
+  ];
+  if (missing > 0) parts.push(`${missing} not found in the conversation`);
+  return `${label}: ${parts.join("; ")}.`;
+}

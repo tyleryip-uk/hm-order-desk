@@ -1,6 +1,6 @@
 /**
  * Test helpers: Claude replies built by hand, so tests never call the live API.
- * Recorded real replies live in src/test/fixtures/extraction (see scripts/record-fixtures.ts).
+ * Recorded real replies live in data/recorded-replies (see scripts/record-fixtures.ts).
  */
 
 import { readFileSync } from "node:fs";
@@ -10,6 +10,7 @@ import { TOOL_NAME } from "@/lib/extract/prompt";
 import type { ExtractionReply } from "@/lib/extract/read-response";
 import type { ProposalInput } from "@/lib/extract/schema";
 import type { OrderProposal } from "@/lib/spec/build";
+import { RECORDED_REPLIES_DIR, replyFile } from "@/lib/orders/samples";
 import type { ProposedField } from "@/lib/spec/field";
 
 function fieldInput<T extends string | number>(f: ProposedField<T>) {
@@ -50,5 +51,5 @@ export const RECORDED = ["emma", "raj", "sophie", "daniel"] as const;
 
 /** A real reply recorded by scripts/record-fixtures.ts. */
 export function recordedReply(name: (typeof RECORDED)[number]): Anthropic.Message {
-  return JSON.parse(readFileSync(join(process.cwd(), "src/test/fixtures/extraction", `${name}.json`), "utf8"));
+  return JSON.parse(readFileSync(join(process.cwd(), RECORDED_REPLIES_DIR, replyFile(name)), "utf8"));
 }

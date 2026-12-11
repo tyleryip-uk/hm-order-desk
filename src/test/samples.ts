@@ -4,14 +4,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseConversation } from "@/lib/conversation/parse";
 import type { Conversation } from "@/lib/conversation/types";
+import { CONVERSATIONS_DIR, SAMPLE_ORDERS, type SampleName } from "@/lib/orders/samples";
 
-const FILES = {
-  emma: "01_emma-clarke_email.txt",
-  raj: "02_raj-patel_whatsapp.txt",
-  sophie: "03_sophie-turner_email.txt",
-  daniel: "04_daniel-okafor_instagram-and-email.txt",
-} as const;
-
-export function sampleConversation(name: keyof typeof FILES): Conversation {
-  return parseConversation(readFileSync(join(process.cwd(), "data/conversations", FILES[name]), "utf8"));
+export function sampleConversation(name: SampleName): Conversation {
+  const order = SAMPLE_ORDERS.find((o) => o.short === name)!;
+  return parseConversation(readFileSync(join(process.cwd(), CONVERSATIONS_DIR, order.conversationFile), "utf8"));
 }

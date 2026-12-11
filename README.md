@@ -14,7 +14,25 @@ npm test
 ```
 
 `npm run record-fixtures` sends the four sample conversations to Claude (live API, costs a few
-pence) and saves the replies as test fixtures. Tests only ever use these saved replies.
+pence) and saves the replies to `data/recorded-replies/`. The app's sample orders and the tests
+only ever use these saved replies: opening a page never calls Claude.
+
+## Screens
+
+- **Order board (`/`)**: one card per order, sorted by action needed (Needs staff check, then
+  Waiting on customer, then Ready to quote; newest customer message first in each group).
+- **Order page (`/orders/[id]`)**: the field table beside the conversation (stacked on narrow
+  screens). Selecting a field or note highlights the customer's words it came from.
+
+## Known limits
+
+- **Unknown order addresses return HTTP 200, not 404.** `/orders/<unknown>` shows the "Order not
+  found" page, but with status 200. The order is read inside `<Suspense>` (needed with Next.js 16
+  Cache Components), so the response has already started streaming before the page knows the
+  order doesn't exist, and `dynamicParams = false` isn't available with Cache Components.
+  Next.js adds a `noindex` tag to the not-found page. Revisit when orders come from real storage.
+- **No browser tests yet.** Keyboard and narrow-window checks were done by hand; a small
+  Playwright suite is planned after the approvals step.
 
 ## Data and privacy
 

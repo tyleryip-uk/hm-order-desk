@@ -5,7 +5,8 @@
  *
  * Calls the live API (costs money): run it by hand only, never from tests.
  * Saves only the response body (which includes the model that answered) to
- * src/test/fixtures/extraction/<name>.json: never headers, request ids or the API key.
+ * data/recorded-replies/<name>.json: never headers, request ids or the API key. The app's
+ * sample orders and the tests both use these recordings.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -14,10 +15,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import { getModel } from "@/lib/config";
 import { requestExtraction } from "@/lib/extract/extract.server";
 import { describeApiError, readExtractionReply } from "@/lib/extract/read-response";
+import { RECORDED_REPLIES_DIR, replyFile, SAMPLE_ORDERS } from "@/lib/orders/samples";
 import { sampleConversation } from "@/test/samples";
 
-const NAMES = ["emma", "raj", "sophie", "daniel"] as const;
-const OUT_DIR = join(process.cwd(), "src/test/fixtures/extraction");
+const NAMES = SAMPLE_ORDERS.map((o) => o.short);
+const OUT_DIR = join(process.cwd(), RECORDED_REPLIES_DIR);
 
 async function main() {
   try {
@@ -42,7 +44,7 @@ async function main() {
       // JSON.stringify keeps only the body's own fields (the SDK's request id is hidden from it).
       const body = JSON.stringify(reply, null, 2) + "\n";
       if (body.includes(key)) throw new Error("Refusing to save: the reply contains the API key.");
-      writeFileSync(join(OUT_DIR, `${name}.json`), body);
+      writeFileSync(join(OUT_DIR, replyFile(name)), body);
 
       const read = readExtractionReply(reply);
       const { input_tokens, output_tokens } = reply.usage;
