@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { activeApprovals, type ApprovalEntry, type LogEntry } from "@/lib/approvals/log";
 import { sampleOrder } from "@/test/orders";
 import { buildOrder } from "./order";
-import { approvalHistory, HISTORY_STATES, NOTE_LABELS, NOT_GIVEN, orderPageView } from "./view";
+import { approvalHistory, HISTORY_STATES, NOTE_LABELS, NOT_GIVEN, orderPageView, orList } from "./view";
 
 const row = (view: ReturnType<typeof orderPageView>, key: string) =>
   [...view.product, ...view.details].find((r) => r.key === key)!;
@@ -134,7 +134,13 @@ describe("approval controls and history", () => {
         { value: "Lichen Green", label: "Lichen Green" },
         { value: "Forest Green", label: "Forest Green" },
       ],
+      chooseFirstMessage: "Please choose Lichen Green or Forest Green first.",
     });
+  });
+
+  it("lists options in plain English", () => {
+    expect(orList(["Lichen Green"])).toBe("Lichen Green");
+    expect(orList(["1200 mm", "1300 mm", "1400 mm"])).toBe("1200 mm, 1300 mm or 1400 mm");
   });
 
   it("shows who approved a field, with the id to withdraw it", () => {

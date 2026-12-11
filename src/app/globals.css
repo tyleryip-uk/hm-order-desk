@@ -661,3 +661,9 @@ fieldset.approve-controls legend {
 .history details ul {
   margin: 0.25rem 0 0;
 }
+
+.choose-first:not(:empty) {
+  margin-top: 0.35rem;
+  color: #b91c1c;
+  font-weight: 600;
+}

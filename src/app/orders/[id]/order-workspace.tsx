@@ -7,7 +7,7 @@
  * approval clicks up (the rules that check them are in src/lib/approvals/log.ts).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ApprovedView, FieldRowView, HistoryItemView, MessageView, NoteView, OrderPageView, QuoteView, Selectable } from "@/lib/orders/view";
 import { splitIntoSegments, type Highlight } from "@/lib/text/highlight";
 
@@ -216,6 +216,8 @@ function Notes({ notes, sheetNotes, selectedKey, onToggle, onClear, controls }: 
 /** Approve, or choose one of the candidates, or why approval can't help. */
 function FieldAction({ row, controls }: { row: FieldRowView; controls: ApprovalControls | null }) {
   const [choice, setChoice] = useState<string | null>(null);
+  const [showChooseFirst, setShowChooseFirst] = useState(false);
+  const firstOption = useRef<HTMLInputElement>(null);
   const action = row.action;
 
   if (action.kind === "none") return action.reason ? <p className="cant-approve">{action.reason}</p> : null;
@@ -232,26 +234,41 @@ function FieldAction({ row, controls }: { row: FieldRowView; controls: ApprovalC
   }
 
   const groupName = `choose-${row.key}`;
+  const messageId = `choose-first-${row.key}`;
+  const approveChoice = () => {
+    const picked = action.options.find((o) => String(o.value) === choice);
+    if (!picked) {
+      // Nothing picked: say so beside the options and take the user to the first one.
+      setShowChooseFirst(true);
+      firstOption.current?.focus();
+      return;
+    }
+    controls.approveField(row.key, picked.value);
+  };
+
   return (
-    <fieldset className="approve-controls choose">
+    <fieldset className="approve-controls choose" aria-describedby={showChooseFirst ? messageId : undefined}>
       <legend>Choose the {row.label.toLowerCase()} the customer meant</legend>
-      {action.options.map((o) => (
+      {action.options.map((o, i) => (
         <label key={String(o.value)} className="choice">
           <input
+            ref={i === 0 ? firstOption : undefined}
             type="radio"
             name={groupName}
             value={String(o.value)}
             checked={choice === String(o.value)}
-            onChange={() => setChoice(String(o.value))}
+            onChange={() => {
+              setChoice(String(o.value));
+              setShowChooseFirst(false);
+            }}
           />{" "}
           {o.label}
         </label>
       ))}
-      <button
-        type="button"
-        className="approve-button"
-        onClick={() => controls.approveField(row.key, action.options.find((o) => String(o.value) === choice)?.value ?? null)}
-      >
+      <p id={messageId} className="choose-first" role="alert">
+        {showChooseFirst ? action.chooseFirstMessage : null}
+      </p>
+      <button type="button" className="approve-button" onClick={approveChoice}>
         Approve choice
       </button>
     </fieldset>

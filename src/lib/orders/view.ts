@@ -54,7 +54,12 @@ export type ActionView =
   /** One button, e.g. "Approve 1300 mm". */
   | { kind: "approve"; value: string | number; buttonLabel: string }
   /** Staff must pick one option, then approve the choice. */
-  | { kind: "choose"; options: { value: string | number; label: string }[] }
+  | {
+      kind: "choose";
+      options: { value: string | number; label: string }[];
+      /** Shown beside the options if "Approve choice" is clicked with nothing picked. */
+      chooseFirstMessage: string;
+    }
   /** Nothing to do, or why approval can't help. */
   | { kind: "none"; reason: string | null };
 
@@ -144,6 +149,12 @@ export const HISTORY_STATES = {
   notInUse: "Not in use: it doesn't match what the order shows now",
 } as const;
 
+/** ["A", "B", "C"] → "A, B or C". */
+export function orList(items: string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
+}
+
 function approvedView(approval: Approval | null): ApprovedView | null {
   if (!approval) return null;
   return {
@@ -158,7 +169,8 @@ function actionView(key: string, field: SpecField<string | number>, quantity?: n
     return { kind: "approve", value: action.value, buttonLabel: `Approve ${formatValue(key, action.value, quantity)}` };
   }
   if (action.kind === "choose") {
-    return { kind: "choose", options: action.options.map((o) => ({ value: o, label: formatValue(key, o, quantity) })) };
+    const options = action.options.map((o) => ({ value: o, label: formatValue(key, o, quantity) }));
+    return { kind: "choose", options, chooseFirstMessage: `Please choose ${orList(options.map((o) => o.label))} first.` };
   }
   return action;
 }

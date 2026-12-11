@@ -79,6 +79,8 @@ will trust and actually use." Every design decision should serve that.
 
 - `npm run dev`: local app at http://localhost:3000
 - `npm test`: unit tests (Vitest, `src/**/*.test.ts`); `npm run test:watch` while working
+- `npm run test:e2e`: browser checks (Playwright, `e2e/*.spec.ts`); reuses a dev server on port 3000
+  or starts one. Uses recorded replies, never the live API. First time: `npx playwright install chromium`
 - `npm run typecheck`: `tsc --noEmit`
 - `npm run lint`: ESLint
 - `npm run build`: production build
