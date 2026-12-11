@@ -9,11 +9,11 @@
 import { useMemo, useRef, useState } from "react";
 import { activeApprovals, approveField, approveNote, withdrawApproval, type LogEntry, type LogResult } from "@/lib/approvals/log";
 import { buildOrderFromFiles, type OrderFiles } from "@/lib/orders/order";
-import { approvalHistory, orderPageView } from "@/lib/orders/view";
+import { orderPageView, savedAnnouncement } from "@/lib/orders/view";
 import type { OrderSpec } from "@/lib/spec/types";
 import { currentLog, newStamp, saveEntry, useSavedApprovals, useStaffName } from "../../saved-approvals";
 import { SavedApprovalsStatus } from "../../saved-approvals-status";
-import { OrderWorkspace, type ApprovalControls } from "./order-workspace";
+import { OrderWorkspace, type ApprovalControls, type FocusRequest } from "./order-workspace";
 
 const NO_ENTRIES: LogEntry[] = [];
 
@@ -21,6 +21,7 @@ export function OrderView({ files }: { files: OrderFiles }) {
   const saved = useSavedApprovals();
   const [staffName, setStaffName] = useStaffName();
   const [message, setMessage] = useState<{ text: string; problem: boolean } | null>(null);
+  const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
 
   const log = saved.logs[files.id] ?? NO_ENTRIES;
@@ -29,9 +30,10 @@ export function OrderView({ files }: { files: OrderFiles }) {
 
   /**
    * Runs one change against the latest saved log (another tab may have changed it), with
-   * the order rebuilt from that log, then saves the new entry.
+   * the order rebuilt from that log, then saves the new entry. Once saved, focus moves to
+   * `then` (the same row's new control), so keyboard users don't lose their place.
    */
-  const act = (change: (log: LogEntry[], spec: OrderSpec) => LogResult) => {
+  const act = (change: (log: LogEntry[], spec: OrderSpec) => LogResult, then: FocusRequest) => {
     const latest = currentLog(files.id);
     const order = buildOrderFromFiles(files, activeApprovals(latest));
     if (!order.result.ok) return;
@@ -42,14 +44,19 @@ export function OrderView({ files }: { files: OrderFiles }) {
       return;
     }
     const problem = saveEntry(files.id, result.entry);
-    const [done] = approvalHistory(result.log, null);
-    setMessage(problem ? { text: problem, problem: true } : { text: `Saved: ${done.text}.`, problem: false });
+    if (problem) {
+      setMessage({ text: problem, problem: true });
+      return;
+    }
+    setMessage({ text: `${savedAnnouncement(result.log, result.entry)}.`, problem: false });
+    setFocusRequest(then);
   };
 
   const controls: ApprovalControls = {
-    approveField: (field, value) => act((l, spec) => approveField(l, spec, field, value, newStamp(staffName))),
-    approveNote: (text) => act((l, spec) => approveNote(l, spec, text, newStamp(staffName))),
-    withdraw: (approvalId) => act((l) => withdrawApproval(l, approvalId, newStamp(staffName))),
+    approveField: (field, value) =>
+      act((l, spec) => approveField(l, spec, field, value, newStamp(staffName)), { key: field, target: "approved" }),
+    approveNote: (key, text) => act((l, spec) => approveNote(l, spec, text, newStamp(staffName)), { key, target: "approved" }),
+    withdraw: (key, approvalId) => act((l) => withdrawApproval(l, approvalId, newStamp(staffName)), { key, target: "action" }),
   };
 
   return (
@@ -100,7 +107,12 @@ export function OrderView({ files }: { files: OrderFiles }) {
         {message?.text}
       </p>
 
-      <OrderWorkspace view={view} controls={saved.ready ? controls : null} />
+      <OrderWorkspace
+        view={view}
+        controls={saved.ready ? controls : null}
+        focusRequest={focusRequest}
+        onFocusDone={() => setFocusRequest(null)}
+      />
     </>
   );
 }

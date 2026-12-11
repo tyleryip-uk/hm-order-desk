@@ -23,11 +23,39 @@ function goToMessage(messageId: string) {
 /** Approval actions. Null until the saved approvals have been read, so nothing can be approved twice. */
 export interface ApprovalControls {
   approveField: (field: string, value: string | number | null) => void;
-  approveNote: (text: string) => void;
-  withdraw: (approvalId: string) => void;
+  /** `key` is the note's key (e.g. "note-0"), so focus can return to it. */
+  approveNote: (key: string, text: string) => void;
+  /** `key` is the field or note the approval belongs to. */
+  withdraw: (key: string, approvalId: string) => void;
 }
 
-export function OrderWorkspace({ view, controls }: { view: OrderPageView; controls: ApprovalControls | null }) {
+/**
+ * Where focus goes after a change is saved, so keyboard and screen-reader users stay in
+ * the row they were working on:
+ *   approved: the row's new "Approved by … Withdraw" line (its Withdraw button)
+ *   action:   the row's Approve button (or "Approve choice")
+ * If that control isn't there (e.g. approval can't help any more), focus goes to the
+ * row's field name instead.
+ */
+export interface FocusRequest {
+  key: string;
+  target: "approved" | "action";
+}
+
+/** Marks a control as a place focus can be sent to (see FocusRequest). */
+const focusMark = (key: string, target: FocusRequest["target"] | "row") => ({ "data-focus": `${key}:${target}` });
+
+export function OrderWorkspace({
+  view,
+  controls,
+  focusRequest,
+  onFocusDone,
+}: {
+  view: OrderPageView;
+  controls: ApprovalControls | null;
+  focusRequest: FocusRequest | null;
+  onFocusDone: () => void;
+}) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const items: Selectable[] = [...view.product, ...view.details, ...view.notes];
   const selected = items.find((i) => i.key === selectedKey) ?? null;
@@ -39,6 +67,14 @@ export function OrderWorkspace({ view, controls }: { view: OrderPageView; contro
     const first = view.messages.find((m) => selected.highlights[m.id]?.length);
     document.getElementById(`msg-${first?.id}`)?.scrollIntoView({ block: "nearest" });
   }, [selected, view.messages]);
+
+  // After a save the row has re-rendered with its new control: move focus to it.
+  useEffect(() => {
+    if (!focusRequest) return;
+    const find = (target: string) => document.querySelector<HTMLElement>(`[data-focus="${focusRequest.key}:${target}"]`);
+    (find(focusRequest.target) ?? find("row"))?.focus();
+    onFocusDone();
+  }, [focusRequest, view, onFocusDone]);
 
   const toggle = (key: string) => setSelectedKey((current) => (current === key ? null : key));
   const clear = () => setSelectedKey(null);
@@ -131,6 +167,7 @@ function FieldRow({
             aria-pressed={isSelected}
             aria-controls={isSelected ? detailsId : undefined}
             onClick={() => onToggle(row.key)}
+            {...focusMark(row.key, "row")}
           >
             {row.label}
           </button>
@@ -146,8 +183,9 @@ function FieldRow({
               ))}
             </ul>
           )}
-          <FieldAction row={row} controls={controls} />
-          <Approved approved={row.approved} controls={controls} />
+          {/* Keyed by kind so a withdrawn choice starts again with nothing picked. */}
+          <FieldAction key={row.action.kind} row={row} controls={controls} />
+          <Approved itemKey={row.key} itemLabel={row.label} approved={row.approved} controls={controls} />
         </td>
         <td className="status-cell">
           <span className={`status status-${row.status}`}>{row.statusLabel}</span>
@@ -183,6 +221,7 @@ function Notes({ notes, sheetNotes, selectedKey, onToggle, onClear, controls }: 
                   aria-pressed={isSelected}
                   aria-controls={isSelected ? detailsId : undefined}
                   onClick={() => onToggle(note.key)}
+                  {...focusMark(note.key, "row")}
                 >
                   {note.label}
                 </button>{" "}
@@ -190,12 +229,17 @@ function Notes({ notes, sheetNotes, selectedKey, onToggle, onClear, controls }: 
                 {note.canApprove && controls && (
                   <div className="approve-controls">
                     <p className="secondary">Approving adds this exact text to the sheet&apos;s Notes column. It stays marked unverified.</p>
-                    <button type="button" className="approve-button" onClick={() => controls.approveNote(note.text)}>
+                    <button
+                      type="button"
+                      className="approve-button"
+                      onClick={() => controls.approveNote(note.key, note.text)}
+                      {...focusMark(note.key, "action")}
+                    >
                       Approve this exact text for the sheet
                     </button>
                   </div>
                 )}
-                <Approved approved={note.approved} controls={controls} />
+                <Approved itemKey={note.key} itemLabel="this note" approved={note.approved} controls={controls} />
                 {isSelected && (
                   <div id={detailsId}>
                     <QuoteList item={note} onClear={onClear} />
@@ -226,7 +270,12 @@ function FieldAction({ row, controls }: { row: FieldRowView; controls: ApprovalC
   if (action.kind === "approve") {
     return (
       <div className="approve-controls">
-        <button type="button" className="approve-button" onClick={() => controls.approveField(row.key, action.value)}>
+        <button
+          type="button"
+          className="approve-button"
+          onClick={() => controls.approveField(row.key, action.value)}
+          {...focusMark(row.key, "action")}
+        >
           {action.buttonLabel}
         </button>
       </div>
@@ -268,28 +317,49 @@ function FieldAction({ row, controls }: { row: FieldRowView; controls: ApprovalC
       <p id={messageId} className="choose-first" role="alert">
         {showChooseFirst ? action.chooseFirstMessage : null}
       </p>
-      <button type="button" className="approve-button" onClick={approveChoice}>
+      <button type="button" className="approve-button" onClick={approveChoice} {...focusMark(row.key, "action")}>
         Approve choice
       </button>
     </fieldset>
   );
 }
 
-/** "Approved by Priya, …" with a Withdraw button. */
-function Approved({ approved, controls }: { approved: ApprovedView | null; controls: ApprovalControls | null }) {
+/**
+ * "Approved by Priya, …" with a Withdraw button. After approving, focus lands on the
+ * Withdraw button; its name says what it withdraws, and the line is read as its description.
+ */
+function Approved({
+  itemKey,
+  itemLabel,
+  approved,
+  controls,
+}: {
+  itemKey: string;
+  itemLabel: string;
+  approved: ApprovedView | null;
+  controls: ApprovalControls | null;
+}) {
   if (!approved) return null;
   const { approvalId } = approved;
+  const labelId = `approved-${itemKey}`;
   return (
     <p className="approved">
-      {approved.label}
-      {approvalId && controls && (
+      <span id={labelId}>{approved.label}</span>
+      {approvalId && controls ? (
         <>
           {" "}
-          <button type="button" className="link-button" onClick={() => controls.withdraw(approvalId)}>
+          <button
+            type="button"
+            className="link-button"
+            aria-label={`Withdraw approval of ${itemLabel}`}
+            aria-describedby={labelId}
+            onClick={() => controls.withdraw(itemKey, approvalId)}
+            {...focusMark(itemKey, "approved")}
+          >
             Withdraw
           </button>
         </>
-      )}
+      ) : null}
     </p>
   );
 }

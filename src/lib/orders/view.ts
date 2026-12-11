@@ -309,6 +309,19 @@ export function approvalHistory(log: LogEntry[], spec: OrderSpec | null): Histor
   });
 }
 
+/**
+ * What screen readers hear (and staff see) once a change is saved:
+ * "Approved: Width (mm) 1300 mm" or "Withdrawn: Stone top Arabescato Marble".
+ * `log` must contain the entry (and, for a withdrawal, the approval it withdraws).
+ */
+export function savedAnnouncement(log: LogEntry[], entry: LogEntry): string {
+  const what = (e: Pick<ApprovalEntry, "field" | "value" | "quantity">) =>
+    e.field === "note" ? `${approvalFieldLabel("note")} “${e.value}”` : `${approvalFieldLabel(e.field)} ${formatValue(e.field, e.value, e.quantity)}`;
+  if (entry.type === "approval") return `Approved: ${what(entry)}`;
+  const approval = log.find((e): e is ApprovalEntry => e.type === "approval" && e.id === entry.approvalId);
+  return approval ? `Withdrawn: ${what(approval)}` : "Withdrawn";
+}
+
 /** Everything the order page shows. `log` is the order's approval log (for the history). */
 export function orderPageView(order: Order, log: LogEntry[] = []): OrderPageView {
   const { conversation, result } = order;

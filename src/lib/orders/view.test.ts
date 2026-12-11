@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { activeApprovals, type ApprovalEntry, type LogEntry } from "@/lib/approvals/log";
 import { sampleOrder } from "@/test/orders";
 import { buildOrder } from "./order";
-import { approvalHistory, HISTORY_STATES, NOTE_LABELS, NOT_GIVEN, orderPageView, orList } from "./view";
+import { approvalHistory, HISTORY_STATES, NOTE_LABELS, NOT_GIVEN, orderPageView, orList, savedAnnouncement } from "./view";
 
 const row = (view: ReturnType<typeof orderPageView>, key: string) =>
   [...view.product, ...view.details].find((r) => r.key === key)!;
@@ -206,5 +206,23 @@ describe("approval controls and history", () => {
       approved: { label: "Approved by Priya, Fri 11 Dec 2026, 14:03", approvalId: "n1" },
     });
     expect(orderPageView(order).notes[0]).toMatchObject({ verified: true, canApprove: false });
+  });
+});
+
+describe("savedAnnouncement", () => {
+  const width: ApprovalEntry = { type: "approval", id: "a1", field: "widthMm", value: 1300, reviewed: [], approvedBy: "Priya", approvedAt: "2026-12-11T14:05:00.000Z" };
+  const taps: ApprovalEntry = { ...width, id: "a2", field: "taps", value: "Deck Mixer, Brushed Brass", quantity: 2 };
+  const note: ApprovalEntry = { ...width, id: "a3", field: "note", value: "Soft-close drawers" };
+  const withdrawal: LogEntry = { type: "withdrawal", id: "w1", approvalId: "a1", withdrawnBy: "Sam", withdrawnAt: "2026-12-11T14:10:00.000Z" };
+
+  it("says what was approved: field, then value", () => {
+    expect(savedAnnouncement([width], width)).toBe("Approved: Width (mm) 1300 mm");
+    expect(savedAnnouncement([taps], taps)).toBe("Approved: Taps Deck Mixer, Brushed Brass × 2");
+    expect(savedAnnouncement([note], note)).toBe("Approved: Note for the sheet “Soft-close drawers”");
+  });
+
+  it("says what was withdrawn", () => {
+    expect(savedAnnouncement([width, withdrawal], withdrawal)).toBe("Withdrawn: Width (mm) 1300 mm");
+    expect(savedAnnouncement([withdrawal], withdrawal)).toBe("Withdrawn");
   });
 });
