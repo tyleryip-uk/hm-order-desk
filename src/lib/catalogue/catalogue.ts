@@ -30,8 +30,9 @@ const catalogueSchema = z.object({
       }),
     )
     .min(1),
-  taps: z.array(option).min(1),
-  wastes: z.array(option).min(1),
+  /** finish: e.g. "Brushed Brass", to find the waste that matches the taps. */
+  taps: z.array(option.extend({ finish: z.string().min(1) })).min(1),
+  wastes: z.array(option.extend({ finish: z.string().min(1) })).min(1),
   partners: z.array(option),
 });
 

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { activeApprovals, type ApprovalEntry, type LogEntry } from "@/lib/approvals/log";
 import { sampleOrder } from "@/test/orders";
 import { buildOrder } from "./order";
-import { approvalHistory, HISTORY_STATES, NOTE_LABELS, NOT_GIVEN, orderPageView, orList, savedAnnouncement } from "./view";
+import { approvalHistory, HISTORY_STATES, NOTE_LABELS, NOT_GIVEN, NOTHING_TO_ASK, orderPageView, savedAnnouncement } from "./view";
+import { orList } from "@/lib/spec/labels";
 
 const row = (view: ReturnType<typeof orderPageView>, key: string) =>
   [...view.product, ...view.details].find((r) => r.key === key)!;
@@ -224,5 +225,43 @@ describe("savedAnnouncement", () => {
   it("says what was withdrawn", () => {
     expect(savedAnnouncement([width, withdrawal], withdrawal)).toBe("Withdrawn: Width (mm) 1300 mm");
     expect(savedAnnouncement([withdrawal], withdrawal)).toBe("Withdrawn");
+  });
+});
+
+describe("orderPageView: chase draft", () => {
+  it("Emma (ready to quote) has nothing to ask", () => {
+    expect(orderPageView(sampleOrder("emma")).chase).toEqual({ kind: "none", message: NOTHING_TO_ASK.ready });
+  });
+
+  it("Sophie has nothing to ask the customer: her changes are for staff to approve", () => {
+    expect(orderPageView(sampleOrder("sophie")).chase).toEqual({ kind: "none", message: NOTHING_TO_ASK.staffOnly });
+  });
+
+  it("Raj gets a WhatsApp draft by default, with a draft for every channel", () => {
+    const chase = orderPageView(sampleOrder("raj")).chase;
+    if (chase?.kind !== "draft") throw new Error("expected a draft");
+    expect(chase.defaultChannel).toBe("WhatsApp");
+    expect(chase.asksAbout).toBe("paint colour, taps and waste");
+    expect(Object.keys(chase.drafts)).toEqual(["WhatsApp", "Email", "Instagram"]);
+    expect(chase.drafts.Email.subject).not.toBeNull();
+  });
+
+  it("once staff choose Raj's paint colour, the draft stops asking about it", () => {
+    const approval = { field: "paintColour" as const, value: "Lichen Green", approvedBy: "Priya", approvedAt: "2026-12-11T14:05:00Z" };
+    const chase = orderPageView(sampleOrder("raj", [approval])).chase;
+    if (chase?.kind !== "draft") throw new Error("expected a draft");
+    expect(chase.asksAbout).toBe("taps and waste");
+    expect(chase.drafts.WhatsApp.body).not.toContain("Lichen");
+  });
+
+  it("Daniel's draft is an email (his latest message), asking only about the waste", () => {
+    const chase = orderPageView(sampleOrder("daniel")).chase;
+    if (chase?.kind !== "draft") throw new Error("expected a draft");
+    expect(chase.defaultChannel).toBe("Email");
+    expect(chase.asksAbout).toBe("waste");
+  });
+
+  it("no chase when Claude's answer couldn't be used", () => {
+    expect(orderPageView(buildOrder("x", null, null)).chase).toBeNull();
   });
 });

@@ -2,6 +2,7 @@
   "_note": "Fictional catalogue for the Hollins & Marsh prototype. Prices are illustrative, in GBP, excluding VAT.",
   "_match_words_note": "match_words: words the customer must use for a value to be confirmed. Every entry is required; '|' separates alternatives (any one will do). Matching ignores case and treats hyphens as spaces, so 'sit on' also matches 'sit-on'. Never use a generic word on its own (e.g. 'wall', 'marble', or a colour such as 'green').",
   "_taps_expected_note": "taps_expected: how many taps a basin usually needs (default 1). A different taps quantity isn't an error, but staff must check it.",
+  "_finish_note": "finish: the metal finish of taps and wastes. Used to point out the waste that matches the customer's taps in a chase draft (a catalogue fact, never a recommendation).",
   "sizes": {
     "width_mm": { "min": 500, "max": 1800, "step": 50 },
     "height_mm": { "options": [450, 500, 550, 600] },
@@ -30,17 +31,17 @@
     { "code": "BA-DOUBLE-UNDER", "name": "Double Undermount Basins", "price": 360, "min_width_mm": 1200, "taps_expected": 2, "match_words": ["double|two basins"] }
   ],
   "taps": [
-    { "code": "TP-DECK-CHROME", "name": "Deck Mixer, Chrome", "price": 160, "match_words": ["deck|deck mounted|basin mixer", "chrome"] },
-    { "code": "TP-DECK-BRASS", "name": "Deck Mixer, Brushed Brass", "price": 210, "match_words": ["deck|deck mounted|basin mixer", "brass"] },
-    { "code": "TP-WALL-CHROME", "name": "Wall-mounted Mixer, Chrome", "price": 240, "match_words": ["wall mounted|wall hung|wall mount", "chrome"] },
-    { "code": "TP-WALL-BRASS", "name": "Wall-mounted Mixer, Brushed Brass", "price": 290, "match_words": ["wall mounted|wall hung|wall mount", "brass"] },
-    { "code": "TP-WALL-BLACK", "name": "Wall-mounted Mixer, Matt Black", "price": 270, "match_words": ["wall mounted|wall hung|wall mount", "black"] }
+    { "code": "TP-DECK-CHROME", "name": "Deck Mixer, Chrome", "price": 160, "finish": "Chrome", "match_words": ["deck|deck mounted|basin mixer", "chrome"] },
+    { "code": "TP-DECK-BRASS", "name": "Deck Mixer, Brushed Brass", "price": 210, "finish": "Brushed Brass", "match_words": ["deck|deck mounted|basin mixer", "brass"] },
+    { "code": "TP-WALL-CHROME", "name": "Wall-mounted Mixer, Chrome", "price": 240, "finish": "Chrome", "match_words": ["wall mounted|wall hung|wall mount", "chrome"] },
+    { "code": "TP-WALL-BRASS", "name": "Wall-mounted Mixer, Brushed Brass", "price": 290, "finish": "Brushed Brass", "match_words": ["wall mounted|wall hung|wall mount", "brass"] },
+    { "code": "TP-WALL-BLACK", "name": "Wall-mounted Mixer, Matt Black", "price": 270, "finish": "Matt Black", "match_words": ["wall mounted|wall hung|wall mount", "black"] }
   ],
   "wastes": [
-    { "code": "WS-CLICK-CHROME", "name": "Click-clack Waste, Chrome", "price": 35, "match_words": ["click clack|pop up|push button", "chrome"] },
-    { "code": "WS-CLICK-BRASS", "name": "Click-clack Waste, Brushed Brass", "price": 45, "match_words": ["click clack|pop up|push button", "brass"] },
-    { "code": "WS-CLICK-BLACK", "name": "Click-clack Waste, Matt Black", "price": 42, "match_words": ["click clack|pop up|push button", "black"] },
-    { "code": "WS-SLOTTED-CHROME", "name": "Slotted Waste, Chrome", "price": 30, "match_words": ["slotted"] }
+    { "code": "WS-CLICK-CHROME", "name": "Click-clack Waste, Chrome", "price": 35, "finish": "Chrome", "match_words": ["click clack|pop up|push button", "chrome"] },
+    { "code": "WS-CLICK-BRASS", "name": "Click-clack Waste, Brushed Brass", "price": 45, "finish": "Brushed Brass", "match_words": ["click clack|pop up|push button", "brass"] },
+    { "code": "WS-CLICK-BLACK", "name": "Click-clack Waste, Matt Black", "price": 42, "finish": "Matt Black", "match_words": ["click clack|pop up|push button", "black"] },
+    { "code": "WS-SLOTTED-CHROME", "name": "Slotted Waste, Chrome", "price": 30, "finish": "Chrome", "match_words": ["slotted"] }
   ],
   "cabinet_pricing": {
     "_note": "Illustrative: base price plus price per 100 mm of width above 600 mm.",

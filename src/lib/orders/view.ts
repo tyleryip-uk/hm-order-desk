@@ -4,10 +4,12 @@
  * the exact places to highlight in the messages.
  */
 
+import { andList, DRAFT_CHANNELS, defaultDraftChannel, draftChaseMessage, fieldWords, type ChaseDraft, type DraftChannel } from "@/lib/chase/draft";
+import { chaseQuestions } from "@/lib/chase/questions";
 import { approvalFieldLabel, isWithdrawn, type ApprovalEntry, type LogEntry } from "@/lib/approvals/log";
 import type { Message } from "@/lib/conversation/types";
 import { sheetNotes } from "@/lib/sheet/notes";
-import { FIELD_LABELS, formatApprovalTime, formatMessageTime, formatValue, senderLabel, STATUS_LABELS } from "@/lib/spec/labels";
+import { FIELD_LABELS, formatApprovalTime, formatMessageTime, formatValue, orList, senderLabel, STATUS_LABELS } from "@/lib/spec/labels";
 import {
   PRODUCT_FIELDS,
   type Approval,
@@ -18,6 +20,7 @@ import {
   type SpecField,
 } from "@/lib/spec/types";
 import { findQuoteRanges, type Highlight, type HighlightKind } from "@/lib/text/highlight";
+import { summariseOrder } from "@/lib/spec/summary";
 import { boardCard, type BoardCard } from "./board";
 import type { Order } from "./order";
 
@@ -122,7 +125,29 @@ export interface OrderPageView {
   messages: MessageView[];
   /** Every approval and withdrawal for this order, newest first. */
   history: HistoryItemView[];
+  /** The draft message to the customer, or why none is needed. Null if Claude's answer couldn't be used. */
+  chase: ChaseView | null;
 }
+
+/**
+ * A message staff can copy and send to the customer themselves (the app never sends it),
+ * drafted for each channel; or why there's nothing to ask.
+ */
+export type ChaseView =
+  | {
+      kind: "draft";
+      /** The channel the customer last wrote on (Phone or unknown → Email). */
+      defaultChannel: DraftChannel;
+      /** e.g. "paint colour, taps and waste". */
+      asksAbout: string;
+      drafts: Record<DraftChannel, ChaseDraft>;
+    }
+  | { kind: "none"; message: string };
+
+export const NOTHING_TO_ASK = {
+  ready: "Nothing to ask the customer: this order is ready to quote.",
+  staffOnly: "Nothing to ask the customer. The fields that still need a check can be approved on this page.",
+} as const;
 
 export interface HistoryItemView {
   id: string;
@@ -148,12 +173,6 @@ export const HISTORY_STATES = {
   withdrawn: "Withdrawn",
   notInUse: "Not in use: it doesn't match what the order shows now",
 } as const;
-
-/** ["A", "B", "C"] → "A, B or C". */
-export function orList(items: string[]): string {
-  if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
-}
 
 function approvedView(approval: Approval | null): ApprovedView | null {
   if (!approval) return null;
@@ -322,6 +341,23 @@ export function savedAnnouncement(log: LogEntry[], entry: LogEntry): string {
   return approval ? `Withdrawn: ${what(approval)}` : "Withdrawn";
 }
 
+/** The chase draft for an order whose spec could be read. */
+export function chaseView(order: Order & { result: { ok: true } }): ChaseView {
+  const { spec } = order.result;
+  if (summariseOrder(spec).readyToQuote) return { kind: "none", message: NOTHING_TO_ASK.ready };
+  const questions = chaseQuestions(spec);
+  if (questions.length === 0) return { kind: "none", message: NOTHING_TO_ASK.staffOnly };
+  const drafts = Object.fromEntries(
+    DRAFT_CHANNELS.map((c) => [c, draftChaseMessage(questions, c, order.conversation)]),
+  ) as Record<DraftChannel, ChaseDraft>;
+  return {
+    kind: "draft",
+    defaultChannel: defaultDraftChannel(order.conversation),
+    asksAbout: andList(questions.flatMap((q) => q.fields.map(fieldWords))),
+    drafts,
+  };
+}
+
 /** Everything the order page shows. `log` is the order's approval log (for the history). */
 export function orderPageView(order: Order, log: LogEntry[] = []): OrderPageView {
   const { conversation, result } = order;
@@ -334,7 +370,7 @@ export function orderPageView(order: Order, log: LogEntry[] = []): OrderPageView
   };
 
   if (!result.ok) {
-    return { ...base, error: result.error, product: [], details: [], notes: [], sheetNotes: "" };
+    return { ...base, error: result.error, product: [], details: [], notes: [], sheetNotes: "", chase: null };
   }
 
   const { product, details } = result.spec;
@@ -347,6 +383,7 @@ export function orderPageView(order: Order, log: LogEntry[] = []): OrderPageView
     details: (["partner", "deliveryTown", "deliveryWeek"] as const).map((f) => fieldRow(f, FIELD_LABELS[f], details[f], messages)),
     notes: details.notes.map((n, i) => noteView(n, i, messages)),
     sheetNotes: sheetNotes(result.spec),
+    chase: chaseView({ ...order, result }),
   };
 }
 

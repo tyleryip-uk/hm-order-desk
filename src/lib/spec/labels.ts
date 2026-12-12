@@ -28,6 +28,12 @@ export function formatValue(field: string, value: string | number, quantity?: nu
   return quantity !== undefined && quantity > 1 ? `${text} × ${quantity}` : text;
 }
 
+/** ["A", "B", "C"] → "A, B or C". */
+export function orList(items: string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
+}
+
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

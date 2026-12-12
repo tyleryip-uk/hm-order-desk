@@ -7,8 +7,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fieldRow, NAME_LABEL, openOrder, tabTo } from "./helpers";
 
-/** The page's status line, read out by screen readers when it changes. */
-const status = (page: Page) => page.getByRole("status");
+/**
+ * The page's status line, read out by screen readers when it changes (not the chase
+ * draft's own "copied" line).
+ */
+const status = (page: Page) => page.getByRole("status").and(page.locator(".action-message:not(.chase-copy)"));
 
 test("Sophie: approve with Space and Enter, withdraw and approve again, focus staying in the row", async ({ page }) => {
   await openOrder(page, "sophie-turner");

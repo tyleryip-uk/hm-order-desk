@@ -282,3 +282,19 @@ describe("checkCrossFieldExpectations: taps per basin", () => {
     expect(() => loadCatalogue(broken)).toThrow();
   });
 });
+
+describe("catalogue finishes", () => {
+  it("every tap and waste has a finish, and the Brushed Brass taps have a Brushed Brass waste", () => {
+    const cat = loadCatalogue();
+    expect(cat.taps.find((t) => t.name === "Wall-mounted Mixer, Brushed Brass")?.finish).toBe("Brushed Brass");
+    expect(cat.wastes.filter((w) => w.finish === "Brushed Brass").map((w) => w.name)).toEqual(["Click-clack Waste, Brushed Brass"]);
+  });
+
+  it("rejects a tap or waste without a finish", () => {
+    for (const list of ["taps", "wastes"] as const) {
+      const broken = structuredClone(loadCatalogue());
+      delete (broken[list][0] as { finish?: string }).finish;
+      expect(() => loadCatalogue(broken)).toThrow();
+    }
+  });
+});

@@ -667,3 +667,65 @@ fieldset.approve-controls legend {
   color: #b91c1c;
   font-weight: 600;
 }
+
+/* Draft a message to the customer */
+.chase {
+  margin-top: 1.5rem;
+}
+
+.chase h3 {
+  margin-bottom: 0.5rem;
+}
+
+.chase-channel {
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  padding: 0.4rem 0.6rem 0.6rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.chase-channel legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+.chase label[for] {
+  display: block;
+  font-weight: 600;
+}
+
+.chase-subject {
+  margin-bottom: 0.75rem;
+}
+
+.chase-subject input,
+.chase-body {
+  font: inherit;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.3rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.chase-subject .link-button {
+  margin-top: 0.25rem;
+}
+
+.chase-body {
+  white-space: pre-wrap;
+  resize: vertical;
+}
+
+.chase-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.chase-outdated {
+  border-left: 4px solid #b45309;
+  background: #fffbeb;
+  padding: 0.4rem 0.6rem;
+  margin-bottom: 0.75rem;
+}

@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ApprovedView, FieldRowView, HistoryItemView, MessageView, NoteView, OrderPageView, QuoteView, Selectable } from "@/lib/orders/view";
 import { splitIntoSegments, type Highlight } from "@/lib/text/highlight";
+import { ChaseDraftSection } from "./chase-draft";
 
 const WIDE_SCREEN = "(min-width: 64rem)";
 
@@ -95,6 +96,7 @@ export function OrderWorkspace({
         {!view.error && (
           <Notes notes={view.notes} sheetNotes={view.sheetNotes} selectedKey={selectedKey} onToggle={toggle} onClear={clear} controls={controls} />
         )}
+        {view.chase && <ChaseDraftSection chase={view.chase} />}
         <History items={view.history} />
       </section>
 
