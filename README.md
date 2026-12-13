@@ -24,8 +24,9 @@ only ever use these saved replies: opening a page never calls Claude.
 - **Order page (`/orders/[id]`)**: the field table beside the conversation (stacked on narrow
   screens). Selecting a field or note highlights the customer's words it came from. Staff approve
   changed values, choose between candidates when the customer's words don't say which option, and
-  approve unverified note suggestions (exact text only). Approval never clears an unverified quote
-  or a catalogue or rule problem. Every approval and withdrawal is listed in the approval history.
+  approve unverified note suggestions (exact text only). Approval never clears an unverified quote,
+  a catalogue or rule problem, or a number the customer didn't write (a size for that
+  measurement, a taps quantity, a delivery date). Every approval and withdrawal is listed in the approval history.
 - **Draft a message to the customer** (on the order page): a ready-to-edit message asking for the
   choices still missing, and for anything only the customer can settle (e.g. "did you mean Lichen
   Green or Forest Green?", or a field that can't be verified or isn't in the catalogue). Built from
@@ -97,8 +98,12 @@ only offers the CSV download.
   what stops a second row.
 - **Write to sheet on Vercel** needs the key from a secret setting rather than a file path.
 
-## Next steps
+## What I'd do next
 
+- **Staff record how a value was confirmed** (e.g. "by phone, 14 Dec"). Today a size, taps
+  quantity or delivery date the customer didn't write can't be confirmed at all: the order waits
+  for the customer to put it in writing. A real version would let staff record a confirmation
+  from a call, with who took it and when, as its own kind of evidence.
 - **Structured rule reasons in chase drafts** (e.g. double basin ≥ 1200 mm). Today a rule problem
   gives a generic "Could you confirm which basin you'd like?"; with the rule's reason kept as data,
   the draft could ask "Would you like to go to 1200 mm or wider, or choose a single basin?".

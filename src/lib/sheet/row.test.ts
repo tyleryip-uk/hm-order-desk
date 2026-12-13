@@ -68,6 +68,20 @@ describe("sheetRow", () => {
     expect(cell(row, "Last updated")).toBe("26/11/2026 19:22");
   });
 
+  it("converts from the customer's own quote: their year is used, nothing to confirm", () => {
+    const order = emmaWith((spec) => {
+      spec.details.deliveryWeek = {
+        ...emptyField(),
+        value: "w/c 18th Jan",
+        status: "confirmed",
+        evidence: [customerQuote("2026-11-26T19:22", "the week of 18 January 2027 please")],
+      };
+    });
+    const row = sheetRow(order);
+    expect(cell(row, "Delivery week")).toBe("w/c 18 Jan 2027");
+    expect(row.ok && row.assumedYear).toBeNull();
+  });
+
   it("leaves Delivery week blank, with a warning, when no date can be read", () => {
     const order = emmaWith((spec) => {
       spec.details.deliveryWeek = { ...emptyField(), value: "early spring", status: "confirmed", evidence: [customerQuote("2026-11-17T20:05")] };

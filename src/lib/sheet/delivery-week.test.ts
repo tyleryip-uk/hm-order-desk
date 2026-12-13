@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DELIVERY_WEEK_PROBLEMS, deliveryWeek } from "./delivery-week";
+import { DELIVERY_WEEK_PROBLEMS, deliveryWeek, readSingleDate } from "./delivery-week";
 
 const DANIEL_MESSAGE = "2026-11-26T19:22";
 
@@ -69,5 +69,24 @@ describe("deliveryWeek", () => {
 
   it("leaves it blank when there's no year and no message date", () => {
     expect(deliveryWeek("18 January", null)).toEqual({ ok: false, problem: DELIVERY_WEEK_PROBLEMS.noYear });
+  });
+});
+
+describe("readSingleDate (shared by the evidence check and the sheet)", () => {
+  it.each([
+    ["18th Jan", { day: 18, month: 1, year: null }],
+    ["w/c 18th January", { day: 18, month: 1, year: null }],
+    ["the week of 18 January", { day: 18, month: 1, year: null }],
+    ["Jan 18th", { day: 18, month: 1, year: null }],
+    ["18/1/27", { day: 18, month: 1, year: 2027 }],
+    ["18 January 2027", { day: 18, month: 1, year: 2027 }],
+  ])("%j", (wording, date) => {
+    expect(readSingleDate(wording)).toEqual({ ok: true, ...date });
+  });
+
+  it("refuses no date, several dates, and impossible dates", () => {
+    expect(readSingleDate("asap")).toEqual({ ok: false, problem: DELIVERY_WEEK_PROBLEMS.noDate });
+    expect(readSingleDate("18 or 25 Jan")).toEqual({ ok: false, problem: DELIVERY_WEEK_PROBLEMS.severalDates });
+    expect(readSingleDate("31 February")).toEqual({ ok: false, problem: DELIVERY_WEEK_PROBLEMS.badDate });
   });
 });

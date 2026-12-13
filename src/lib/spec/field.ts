@@ -4,18 +4,25 @@
  * Runs, in order: the evidence check (latest value and every earlier value), the
  * catalogue check, the support check (customer's words, with the negation guard),
  * the history checks, then any approval. See status.ts for how these combine.
+ *
+ * Numbers the customer must have written can't be approved into being: a size not in their
+ * words for that measurement, a taps quantity they didn't ask for, or a delivery date they
+ * didn't give is a blocking problem (sort it with the customer). Approval only covers
+ * wording a person can judge: a size given without saying which measurement, a town, a
+ * changed value, an option the words don't name exactly.
  */
 
 import { checkDepth, checkHeight, checkOption, checkWidth, type CheckResult, type OptionField } from "@/lib/catalogue/check";
 import type { Message } from "@/lib/conversation/types";
 import { checkEvidence, type EvidenceResult, type ProposedQuote, type QuoteCheck } from "@/lib/evidence/check";
+import { checkSizeSupport } from "@/lib/evidence/sizes";
 import {
-  checkNumberSupport,
   checkOptionSupport,
   checkQuantitySupport,
   containsPhrase,
   suggestCandidates,
 } from "@/lib/evidence/support";
+import { dayMonthLabel, readSingleDate } from "@/lib/sheet/delivery-week";
 import { normaliseText } from "@/lib/text/normalise";
 import { decideAction, decideStatus } from "./status";
 import type { ApprovableField, Approval, Evidence, SpecField } from "./types";
@@ -38,8 +45,11 @@ export type FieldKind =
   | { kind: "option"; field: OptionField }
   /** Free text that must appear in the customer's words, e.g. a town. */
   | { kind: "mentioned-text" }
-  /** Free text checked by evidence only, e.g. "the week of 18 January". */
-  | { kind: "text" };
+  /**
+   * Delivery week, e.g. "the week of 18 January". If it reads as a date, a customer quote must
+   * give the same date (no approval can clear that). Otherwise it's checked like a town.
+   */
+  | { kind: "delivery-week" };
 
 export interface FieldOptions {
   /** The field's name in staff wording, e.g. "width". */
@@ -127,7 +137,12 @@ export function checkField<T extends Value>(
       candidates = suggestCandidates(kind.field, customerQuotes, (proposed.candidates ?? []).map(String)) as T[];
     }
     if (kind.kind === "size") {
-      candidates = (proposed.candidates ?? []).filter((c) => SIZE_CHECKS[kind.field](Number(c)).ok);
+      // Only sizes the customer gave for this measurement (or without saying which).
+      candidates = (proposed.candidates ?? []).filter((c) => {
+        if (!SIZE_CHECKS[kind.field](Number(c)).ok) return false;
+        const support = checkSizeSupport(kind.field, Number(c), customerQuotes).result;
+        return support === "supported" || support === "unlabelled";
+      });
     }
     if (candidates.length > 0) {
       review.push(`The customer's words could mean ${candidates.map(format).join(" or ")}. Please choose one.`);
@@ -144,16 +159,31 @@ export function checkField<T extends Value>(
       blocking.push(catalogueResult.problem);
       candidates = catalogueResult.candidates as T[];
     }
-    review.push(...checkNumberSupport(options.name, Number(value), customerQuotes).problems);
+    const support = checkSizeSupport(kind.field, Number(value), customerQuotes);
+    if (support.result === "unlabelled") review.push(support.problem!);
+    else if (support.result !== "supported") blocking.push(support.problem!);
   } else if (kind.kind === "mentioned-text") {
     if (!customerQuotes.some((q) => containsPhrase(q, String(value)))) {
+      review.push(`The customer's words don't mention "${value}".`);
+    }
+  } else if (kind.kind === "delivery-week") {
+    const date = readSingleDate(String(value));
+    if (date.ok) {
+      const given = customerQuotes.some((q) => {
+        const d = readSingleDate(q);
+        return d.ok && d.day === date.day && d.month === date.month && (date.year === null || d.year === date.year);
+      });
+      if (!given) {
+        blocking.push(`The customer's words don't give the date ${dayMonthLabel(date.day, date.month)}${date.year ? ` ${date.year}` : ""}.`);
+      }
+    } else if (!customerQuotes.some((q) => containsPhrase(q, String(value)))) {
       review.push(`The customer's words don't mention "${value}".`);
     }
   }
 
   // --- Quantity (taps) and expectations involving other fields ---
   if (options.quantity !== undefined && value !== null) {
-    review.push(...checkQuantitySupport(options.quantity, customerQuotes).problems);
+    blocking.push(...checkQuantitySupport(options.quantity, customerQuotes).problems);
   }
   review.push(...(options.ruleReviews ?? []));
 

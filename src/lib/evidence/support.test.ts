@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkNumberSupport,
   checkOptionSupport,
   checkQuantitySupport,
   containsPhrase,
@@ -220,36 +219,11 @@ describe("negation guard", () => {
   it("a quote that says no can't support, even if another mention is positive", () => {
     expect(checkOptionSupport("paintColour", "Heron Grey", ["not heron. actually heron is fine"]).supported).toBe(false);
   });
-
-  it("works for sizes: 'not 1100' can't support 1100", () => {
-    expect(checkNumberSupport("Width", 1100, ["not 1100mm, make it 1300mm"]).supported).toBe(false);
-    expect(checkNumberSupport("Width", 1300, ["not 1100mm, make it 1300mm"]).supported).toBe(true);
-  });
 });
 
 describe("hintedOptions", () => {
   it("ignores words every option shares", () => {
     expect(hintedOptions("basin", ["any basin is fine"])).toEqual([]);
-  });
-});
-
-describe("checkNumberSupport", () => {
-  it("passes when the number is in the customer's words", () => {
-    expect(checkNumberSupport("Width", 1300, ["let's make it 1300mm wide"]).supported).toBe(true);
-    expect(checkNumberSupport("Height", 600, ["600 high, 460 deep"]).supported).toBe(true);
-  });
-
-  it("doesn't match part of a longer number", () => {
-    expect(checkNumberSupport("Width", 1300, ["the wall is actually 13200mm"]).supported).toBe(false);
-    expect(checkNumberSupport("Width", 320, ["the wall is actually 1320mm"]).supported).toBe(false);
-  });
-
-  it("fails when the number isn't there", () => {
-    expect(checkNumberSupport("Height", 550, ["Standard height and depth are fine"])).toEqual({
-      supported: false,
-      problems: ["The customer's words don't mention 550 for the height."],
-      candidates: [],
-    });
   });
 });
 
@@ -271,6 +245,11 @@ describe("checkQuantitySupport (taps)", () => {
       candidates: [],
     });
     expect(checkQuantitySupport(3, ["Brushed Brass x2"]).supported).toBe(false);
+  });
+
+  it("only counts quotes about taps: 'two basins' isn't two taps", () => {
+    expect(checkQuantitySupport(2, ["We want a double vanity: two basins"]).supported).toBe(false);
+    expect(checkQuantitySupport(2, ["two basins", "Taps: Deck Mixer, Brushed Brass"]).supported).toBe(false);
   });
 
   it("doesn't count a number inside a longer number", () => {

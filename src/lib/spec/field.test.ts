@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sampleConversation } from "@/test/samples";
 import { checkField, formatTimestamp, type FieldKind, type FieldOptions } from "./field";
+import { CANT_APPROVE } from "./status";
 import type { Approval } from "./types";
 
 const emma = sampleConversation("emma").messages;
@@ -205,5 +206,103 @@ describe("formatTimestamp", () => {
   it("shows day, month and time", () => {
     expect(formatTimestamp("2026-11-18T12:31:09")).toBe("18 Nov 12:31");
     expect(formatTimestamp(null)).toBe("unknown time");
+  });
+});
+
+describe("numbers the customer must have written can't be approved into being", () => {
+  it("the reviewer's case: a width of 550 quoting '550mm high' is blocked, even with an approval", () => {
+    const f = checkField(
+      width,
+      { value: 550, evidence: [{ quote: "Perfect, 550mm high and 460mm deep it is.", messageId: "m3" }] },
+      emma,
+      opts("width", "widthMm", [approve("widthMm", 550)]),
+    );
+    expect(f).toMatchObject({ status: "conflict", approval: null, action: { kind: "none", reason: CANT_APPROVE.blocking } });
+    expect(f.problems).toContain("The customer's words give 550 mm for the height, not the width.");
+  });
+
+  it("a size that isn't in the customer's words at all is blocked", () => {
+    const f = checkField(width, { value: 1200, evidence: [{ quote: "The space is 1000mm wide.", messageId: "m1" }] }, emma, opts("width", "widthMm"));
+    expect(f).toMatchObject({ status: "conflict", action: { kind: "none", reason: CANT_APPROVE.blocking } });
+    expect(f.problems).toContain("The customer's words don't mention 1200 mm for the width.");
+  });
+
+  it("a size said no to is still blocked", () => {
+    const f = checkField(width, { value: 1100, evidence: [{ quote: "not 1100mm", messageId: "m1" }] }, [{ ...emma[0], text: "not 1100mm, make it 1300mm wide" }], opts("width", "widthMm"));
+    expect(f.status).toBe("conflict");
+    expect(f.problems).toContain("The customer's words say no to 1100 mm for the width.");
+  });
+
+  it("a size given without its measurement can be approved by a person", () => {
+    const messages = [{ ...emma[0], text: "We need 1300 x 550 x 460 please." }];
+    const evidence = [{ quote: "1300 x 550 x 460", messageId: "m1" }];
+    const before = checkField(width, { value: 1300, evidence }, messages, opts("width", "widthMm"));
+    expect(before).toMatchObject({ status: "conflict", action: { kind: "approve", value: 1300 } });
+    const after = checkField(width, { value: 1300, evidence }, messages, opts("width", "widthMm", [approve("widthMm", 1300)]));
+    expect(after.status).toBe("confirmed");
+  });
+
+  it("size options are only offered if the customer gave that size for this measurement", () => {
+    const messages = [{ ...emma[0], text: "It's either 1200mm or 1300 wide, and 550 high." }];
+    const f = checkField(
+      width,
+      { value: null, evidence: [{ quote: "It's either 1200mm or 1300 wide, and 550 high.", messageId: "m1" }], candidates: [1200, 1300, 1400, 550] },
+      messages,
+      opts("width", "widthMm"),
+    );
+    // 1200 has no measurement word (offered), 1300 is the width (offered), 1400 isn't there, 550 is the height.
+    expect(f.candidates).toEqual([1200, 1300]);
+    expect(f.action).toEqual({ kind: "choose", options: [1200, 1300] });
+  });
+
+  it("no size options left → missing", () => {
+    const f = checkField(width, { value: null, evidence: [], candidates: [1400] }, emma, opts("width", "widthMm"));
+    expect(f).toMatchObject({ status: "missing", candidates: [] });
+  });
+});
+
+describe("delivery week: the date must be in the customer's words", () => {
+  const week: FieldKind = { kind: "delivery-week" };
+  const daniels = [{ quote: "ideally in the week of 18 January", messageId: "m5" }];
+
+  it("Daniel: 'the week of 18 January' is confirmed from his own words", () => {
+    const f = checkField(week, { value: "the week of 18 January", evidence: daniels }, daniel, opts("delivery week", "deliveryWeek"));
+    expect(f.status).toBe("confirmed");
+  });
+
+  it("the reviewer's case: an invented date backed by an unrelated quote is blocked, even with an approval", () => {
+    const f = checkField(
+      week,
+      { value: "the week of 25 January", evidence: [{ quote: "Can you send us a quote?", messageId: "m3" }] },
+      emma,
+      opts("delivery week", "deliveryWeek", [approve("deliveryWeek", "the week of 25 January")]),
+    );
+    expect(f).toMatchObject({ status: "conflict", approval: null, action: { kind: "none", reason: CANT_APPROVE.blocking } });
+    expect(f.problems).toContain("The customer's words don't give the date 25 Jan.");
+  });
+
+  it("a different date from the customer's is blocked", () => {
+    const f = checkField(week, { value: "w/c 25 January", evidence: daniels }, daniel, opts("delivery week", "deliveryWeek"));
+    expect(f.problems).toContain("The customer's words don't give the date 25 Jan.");
+  });
+
+  it("a year the customer didn't give is blocked", () => {
+    const f = checkField(week, { value: "the week of 18 January 2027", evidence: daniels }, daniel, opts("delivery week", "deliveryWeek"));
+    expect(f.problems).toContain("The customer's words don't give the date 18 Jan 2027.");
+  });
+
+  it("ordinals and short months match: '18th Jan' is the same date", () => {
+    const f = checkField(week, { value: "w/c 18th Jan", evidence: daniels }, daniel, opts("delivery week", "deliveryWeek"));
+    expect(f.status).toBe("confirmed");
+  });
+
+  it("wording that isn't a date is checked like a town (a person can approve it)", () => {
+    const messages = [{ ...emma[0], text: "Delivery in early spring would be great." }];
+    const evidence = [{ quote: "Delivery in early spring would be great.", messageId: "m1" }];
+    expect(checkField(week, { value: "early spring", evidence }, messages, opts("delivery week", "deliveryWeek")).status).toBe("confirmed");
+    const vague = checkField(week, { value: "spring", evidence: [{ quote: "Delivery in early spring", messageId: "m1" }] }, messages, opts("delivery week", "deliveryWeek"));
+    expect(vague.status).toBe("confirmed");
+    const notSaid = checkField(week, { value: "late summer", evidence }, messages, opts("delivery week", "deliveryWeek"));
+    expect(notSaid).toMatchObject({ status: "conflict", action: { kind: "approve", value: "late summer" } });
   });
 });

@@ -3,6 +3,7 @@ import { danielProposal, emmaProposal, rajProposal, sophieProposal } from "@/tes
 import { sampleConversation } from "@/test/samples";
 import { buildOrderSpec, type OrderProposal } from "./build";
 import { sheetNotes } from "@/lib/sheet/notes";
+import { CANT_APPROVE } from "./status";
 import { summariseOrder } from "./summary";
 import { PRODUCT_FIELDS, type Approval, type OrderSpec } from "./types";
 
@@ -167,8 +168,21 @@ describe("Taps quantity: a double basin usually has 2 taps", () => {
     expect(summariseOrder(spec).text).toBe("Ready to quote");
   });
 
-  it("an approval given for a different quantity doesn't apply", () => {
+  it("a quantity the customer didn't ask for is blocked, and no approval can clear it", () => {
     const spec = buildOrderSpec(withTaps({ ...sophieTaps, quantity: 3, evidence: [{ quote: "Brushed Brass x2", messageId: "m1" }] }), conversation, [
+      ...changesApproved,
+      approve("taps", "Deck Mixer, Brushed Brass", 3),
+    ]);
+    expect(spec.product.taps).toMatchObject({
+      status: "conflict",
+      approval: null,
+      action: { kind: "none", reason: CANT_APPROVE.blocking },
+    });
+    expect(spec.product.taps.problems).toContain("The customer's words don't say they want 3 taps.");
+  });
+
+  it("an approval given for a different quantity doesn't apply", () => {
+    const spec = buildOrderSpec(withTaps({ ...sophieTaps, quantity: null }), conversation, [
       ...changesApproved,
       approve("taps", "Deck Mixer, Brushed Brass", 2),
     ]);
@@ -178,7 +192,7 @@ describe("Taps quantity: a double basin usually has 2 taps", () => {
     );
   });
 
-  it("a quantity of 2 that isn't in the customer's words needs a staff check", () => {
+  it("a quantity of 2 that isn't in the customer's words is blocked (sort it with the customer)", () => {
     const spec = buildOrderSpec(
       withTaps({ ...sophieTaps, quantity: 2, evidence: [{ quote: "Taps: Deck Mixer, Brushed Brass", messageId: "m1" }] }),
       conversation,

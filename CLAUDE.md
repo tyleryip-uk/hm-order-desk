@@ -46,11 +46,24 @@ will trust and actually use." Every design decision should serve that.
    - **The customer's words must support the value.** Each catalogue option has `match_words`;
      all of them (any `|` alternative) must appear as whole words in the field's *customer*
      quotes (hyphens count as spaces). Staff quotes never count. If words are missing, or they
-     also fit another option, the field is `conflict` with candidates. Sizes need the number in
-     a customer quote. Generic words ("wall", "marble", colour words like "green") are never
-     match words on their own.
+     also fit another option, the field is `conflict` with candidates. Generic words ("wall",
+     "marble", colour words like "green") are never match words on their own.
+   - **Numbers can't be approved into being.** A size, a taps quantity above 1 and a delivery
+     date must be in a customer quote; if not, the field is a blocking `conflict` (sort it with
+     the customer) and no approval can clear it. Implemented in `src/lib/evidence/sizes.ts`,
+     `checkQuantitySupport` and `readSingleDate`.
+     - **Sizes** must be given for that measurement: a letter attached to the number ("1000w",
+       "W1000"), an explicit "W x H x D" label, or the nearest of wide/width, high/height/tall,
+       deep/depth within 3 words. A lone letter never counts ("I'd"). "A 900mm vanity" is the
+       width. Units as written (130 cm, 1.3 m = 1300 mm). A number given without saying which
+       measurement it is ("1300 x 550 x 460") is the only size case a person may approve.
+     - **Size options** offered by the model are kept only if the customer gave that size.
+     - **Delivery week:** if the value is a date, a customer quote must give the same day and
+       month (and year, if the value has one); the sheet converts the date from that quote.
+       Wording that isn't a date is checked like the town (a person may approve it).
    - **Taps quantity.** Taps have a quantity, 1 unless the customer says otherwise; any other
-     number must appear in a customer quote. A basin's `taps_expected` (2 for the double basin)
+     number must appear in a customer quote that mentions taps or a mixer ("two basins" doesn't
+     count), and no approval can clear that. A basin's `taps_expected` (2 for the double basin)
      is an expectation, not a hard rule: a mismatch makes taps `conflict` until a person
      approves that quantity. The sheet has no quantity column, so "Taps xN" (N > 1) goes in Notes.
    - **Notes need quotes too.** Each note for the Notes column goes through the same evidence

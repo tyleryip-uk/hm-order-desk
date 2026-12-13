@@ -26,7 +26,8 @@ export interface SupportResult {
   candidates: string[];
 }
 
-const NEGATIONS: string[][] = [
+/** Words that say no to what follows (shared with the size check in sizes.ts). */
+export const NEGATIONS: string[][] = [
   ["not"],
   ["no"],
   ["don't"],
@@ -35,7 +36,7 @@ const NEGATIONS: string[][] = [
   ["instead", "of"],
   ["rather", "than"],
 ];
-const NEGATION_WINDOW = 3;
+export const NEGATION_WINDOW = 3;
 
 /** Splits text into parts of a sentence (at commas, full stops, spaced dashes …), each a list of words. */
 function clauses(text: string): string[][] {
@@ -199,37 +200,13 @@ export function checkOptionSupport(
   return { supported: true, problems: [], candidates: [] };
 }
 
-/**
- * A size is supported if the number appears in the customer's words (e.g. "1300mm wide" for
- * 1300) and no customer quote says no to it ("not 1100").
- */
-export function checkNumberSupport(label: string, value: number, customerQuotes: string[]): SupportResult {
-  const isValue = (w: string) => /^\d+/.exec(w)?.[0] === String(value);
-  const positions = (q: string) =>
-    clauses(q).flatMap((c) => c.flatMap((w, at) => (isValue(w) ? [{ c, at }] : [])));
-
-  const negated = customerQuotes.some((q) => positions(q).some(({ c, at }) => negatedAt(c, at)));
-  if (negated) {
-    return {
-      supported: false,
-      problems: [`The customer's words say no to ${value} for the ${label.toLowerCase()}.`],
-      candidates: [],
-    };
-  }
-  if (customerQuotes.some((q) => positions(q).length > 0)) return { supported: true, problems: [], candidates: [] };
-  return {
-    supported: false,
-    problems: [`The customer's words don't mention ${value} for the ${label.toLowerCase()}.`],
-    candidates: [],
-  };
-}
-
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six"];
+const TAP_WORDS = new Set(["tap", "taps", "mixer", "mixers"]);
 
 /**
  * A taps quantity of 1 is the default and needs no words. Any other quantity must appear in
- * the customer's words: "x2", "2x", "2", "two", or "pair" for 2. No customer quote may say
- * no to it ("not two").
+ * the customer's words: "x2", "2x", "2", "two", or "pair" for 2, in a quote that mentions taps
+ * or a mixer ("two basins" doesn't count). No customer quote may say no to it ("not two").
  */
 export function checkQuantitySupport(quantity: number, customerQuotes: string[]): SupportResult {
   if (quantity === 1) return { supported: true, problems: [], candidates: [] };
@@ -242,11 +219,13 @@ export function checkQuantitySupport(quantity: number, customerQuotes: string[])
     return false;
   };
   const positions = (q: string) => clauses(q).flatMap((c) => c.flatMap((_, at) => (isQuantity(c, at) ? [{ c, at }] : [])));
+  // Only quotes about taps count ("two basins" isn't two taps).
+  const tapQuotes = customerQuotes.filter((q) => words(q).some((w) => TAP_WORDS.has(w)));
 
-  if (customerQuotes.some((q) => positions(q).some(({ c, at }) => negatedAt(c, at)))) {
+  if (tapQuotes.some((q) => positions(q).some(({ c, at }) => negatedAt(c, at)))) {
     return { supported: false, problems: [`The customer's words say no to ${quantity} taps.`], candidates: [] };
   }
-  if (customerQuotes.some((q) => positions(q).length > 0)) return { supported: true, problems: [], candidates: [] };
+  if (tapQuotes.some((q) => positions(q).length > 0)) return { supported: true, problems: [], candidates: [] };
   return {
     supported: false,
     problems: [`The customer's words don't say they want ${quantity} taps.`],

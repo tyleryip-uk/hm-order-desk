@@ -119,7 +119,7 @@ export function buildOrderSpec(
         approvalField: "deliveryTown",
         approvals,
       }),
-      deliveryWeek: checkField({ kind: "text" }, proposal.deliveryWeek, messages, {
+      deliveryWeek: checkField({ kind: "delivery-week" }, proposal.deliveryWeek, messages, {
         name: FIELD_NAMES.deliveryWeek,
         approvalField: "deliveryWeek",
         approvals,

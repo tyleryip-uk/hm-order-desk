@@ -7,7 +7,8 @@
  *   - Only confirmed (or approved) values; partner and delivery details left blank if missing.
  *   - Order ID is left blank here: it's assigned from the sheet when the row is written.
  *   - Quote (£), Deposit paid and Make start are left blank for staff.
- *   - Delivery week is converted to "w/c 18 Jan 2027"; an assumed year must be confirmed.
+ *   - Delivery week is converted to "w/c 18 Jan 2027" from the customer's own quote that gives
+ *     the date (not from the model's wording); an assumed year must be confirmed.
  *   - Last updated is the latest customer message quoted by any value in the row.
  */
 
@@ -16,7 +17,7 @@ import { noteGoesToSheet } from "@/lib/spec/notes";
 import { summariseOrder } from "@/lib/spec/summary";
 import { PRODUCT_FIELDS, type Evidence, type OrderSpec, type SpecField } from "@/lib/spec/types";
 import { SHEET_COLUMNS, type SheetColumn } from "./columns";
-import { deliveryWeek } from "./delivery-week";
+import { deliveryWeek, readSingleDate } from "./delivery-week";
 import { sheetNotes } from "./notes";
 
 export const SHEET_STATUS = "Ready to quote";
@@ -61,6 +62,26 @@ function lastUpdated(spec: OrderSpec): string | null {
   return latestCustomerTime(evidence);
 }
 
+/**
+ * The words to convert: the latest verified customer quote giving the same date as the field
+ * (it carries the customer's own year, if they gave one). If the field isn't a date, its own
+ * wording (which then can't be converted, so the cell stays blank with a warning).
+ */
+function weekSource(wording: string, evidence: Evidence[]): { text: string; time: string | null } {
+  const date = readSingleDate(wording);
+  if (date.ok) {
+    const quotes = evidence
+      .filter((e) => e.verified && e.sender === "customer")
+      .filter((e) => {
+        const d = readSingleDate(e.quote);
+        return d.ok && d.day === date.day && d.month === date.month;
+      })
+      .sort((a, b) => (b.timestamp ?? "").localeCompare(a.timestamp ?? ""));
+    if (quotes[0]) return { text: quotes[0].quote, time: quotes[0].timestamp };
+  }
+  return { text: wording, time: latestCustomerTime(evidence) };
+}
+
 export function sheetRow(order: Order): SheetRowResult {
   if (!order.result.ok) return { ok: false, problem: ROW_PROBLEMS.unreadable };
   const spec = order.result.spec;
@@ -73,7 +94,8 @@ export function sheetRow(order: Order): SheetRowResult {
   let assumedYear: number | null = null;
   const weekWording = confirmed(details.deliveryWeek);
   if (weekWording !== null) {
-    const converted = deliveryWeek(weekWording, latestCustomerTime(details.deliveryWeek.evidence));
+    const source = weekSource(weekWording, details.deliveryWeek.evidence);
+    const converted = deliveryWeek(source.text, source.time);
     if (converted.ok) {
       week = converted.text;
       if (converted.assumedYear) assumedYear = converted.year;

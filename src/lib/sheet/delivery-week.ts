@@ -74,11 +74,14 @@ function utcDate(year: number, month: number, day: number): Date | null {
   return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day ? d : null;
 }
 
+/** One date read from words: day, month and the year if the words give one. */
+export type ReadDate = { ok: true; day: number; month: number; year: number | null } | { ok: false; problem: string };
+
 /**
- * `wording`: the customer's words, e.g. "the week of 18 January".
- * `messageTime`: when the customer wrote them, "YYYY-MM-DDTHH:mm" (null if unknown).
+ * Reads exactly one date from the words ("the week of 18th Jan", "w/c 18/1/27"). Shared by the
+ * delivery-week evidence check (spec/field.ts) and the sheet conversion below.
  */
-export function deliveryWeek(wording: string, messageTime: string | null): DeliveryWeek {
+export function readSingleDate(wording: string): ReadDate {
   let found: { day: number; month: number; year: string | undefined; match: string } | null = null;
   for (const p of PATTERNS) {
     const m = wording.match(p.re);
@@ -93,10 +96,29 @@ export function deliveryWeek(wording: string, messageTime: string | null): Deliv
   const rest = wording.replace(found.match, " ");
   if (/\d/.test(rest)) return { ok: false, problem: DELIVERY_WEEK_PROBLEMS.severalDates };
 
+  const year = found.year === undefined ? null : found.year.length === 2 ? 2000 + Number(found.year) : Number(found.year);
+  // A day or month that can't exist in any year (31 February, 18/13).
+  if (!utcDate(year ?? 2028, found.month, found.day)) return { ok: false, problem: DELIVERY_WEEK_PROBLEMS.badDate };
+  return { ok: true, day: found.day, month: found.month, year };
+}
+
+/** "18 Jan" (for messages to staff). */
+export function dayMonthLabel(day: number, month: number): string {
+  return `${day} ${MONTHS[month - 1]}`;
+}
+
+/**
+ * `wording`: the customer's words, e.g. "the week of 18 January".
+ * `messageTime`: when the customer wrote them, "YYYY-MM-DDTHH:mm" (null if unknown).
+ */
+export function deliveryWeek(wording: string, messageTime: string | null): DeliveryWeek {
+  const found = readSingleDate(wording);
+  if (!found.ok) return found;
+
   let year: number;
   let assumedYear = false;
-  if (found.year !== undefined) {
-    year = found.year.length === 2 ? 2000 + Number(found.year) : Number(found.year);
+  if (found.year !== null) {
+    year = found.year;
   } else {
     const ref = /^(\d{4})-(\d{2})-(\d{2})/.exec(messageTime ?? "");
     if (!ref) return { ok: false, problem: DELIVERY_WEEK_PROBLEMS.noYear };
