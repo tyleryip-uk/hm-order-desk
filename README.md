@@ -36,6 +36,39 @@ only ever use these saved replies: opening a page never calls Claude.
   "To match your Brushed Brass taps, the matching option is the Click-clack Waste, Brushed Brass."). Changes staff can approve themselves aren't asked
   about, and "Ready to quote" orders don't get a draft.
 
+- **Write to sheet** (on the order page, for orders that are Ready to quote): a preview of the
+  exact row in the sheet's column order (`data/google-sheet-columns.md`), with "Taps x2" and
+  approved notes in Notes and the delivery week as "w/c 18 Jan 2027". If the customer didn't give
+  the year, it's highlighted and staff must tick "The delivery year 2027 is right". **Nothing is
+  written until the person confirms the preview.** With the sheet set up, "Add this row to the
+  sheet" adds it with the next Order ID; otherwise "Download CSV" gives the same row (Order ID
+  blank) to add by hand.
+
+## Google Sheet set-up (optional)
+
+1. In Google Cloud, create a service account, turn on the Google Sheets API, and create a JSON key.
+   Save the key file **outside this project folder** (the app refuses one inside it).
+2. Share the team's sheet with the service account's email address as an **Editor**.
+3. In `.env.local`: `GOOGLE_SHEET_ID` (from the sheet's address), `GOOGLE_SHEET_TAB` (default
+   "Orders") and `GOOGLE_APPLICATION_CREDENTIALS` (full path to the key file). Restart `npm run dev`.
+
+The app only checks these are set and that the key file exists; it never opens, logs or shows the
+key. Before adding a row, the server:
+
+- rebuilds the order from its conversation, Claude's answer and the approvals, and refuses if the
+  row isn't exactly the preview the person confirmed;
+- refuses if the tab's header row isn't exactly the team's 20 columns;
+- refuses if the sheet already has a row for this customer with the same "Last updated" (the same
+  order), and warns if the customer has older rows;
+- gives the row the next Order ID for the year (HM-2026-0143), and adds it as plain values
+  (Google's RAW option), so nothing a customer wrote is run as a formula.
+
+Automated tests never touch a real sheet: unit tests use a fake sheet, and the browser checks run
+their own server with these settings blank and stop if it reports the sheet as set up.
+
+**Don't set these on the public demo:** anyone with the link could add rows. Left unset, the demo
+only offers the CSV download.
+
 ## Known limits
 
 - **Unknown order addresses return HTTP 200, not 404.** `/orders/<unknown>` shows the "Order not
@@ -47,11 +80,22 @@ only ever use these saved replies: opening a page never calls Claude.
   of approvals and withdrawals. The board and order page rebuild each order in the browser from the
   saved conversation and Claude's recorded answer, using the same checks as the tests. There is no
   sign-in: staff type their name. A real version would store approvals on the server, behind staff
-  sign-in, so the whole team sees the same history. "Reset demo" clears them.
-- **Browser tests cover the approval flow only.** `npm run test:e2e` (Playwright, in `e2e/`)
+  sign-in, so the whole team sees the same history. "Reset demo" clears them (and this browser's
+  note of orders added to the sheet; rows in the sheet stay).
+- **Browser tests don't cover a real sheet write.** `npm run test:e2e` (Playwright, in `e2e/`)
   checks the board order, approving Sophie's changes (order page and board), keyboard-only
-  approval, the "choose an option first" message, the customer message draft and Reset demo. Narrow-window checks are still
-  done by hand. Before the first run: `npx playwright install chromium`.
+  approval, the "choose an option first" message, the customer message draft, the sheet preview
+  and CSV download, and Reset demo. They start their own server on port 3100 with the Google Sheet
+  settings blank, so they never write to a real sheet. Narrow-window checks are still
+  done by hand, and so is adding a row to a real sheet. Before the first run:
+  `npx playwright install chromium`.
+- **Order IDs could clash** if two people add rows at the same moment (each takes the next number
+  after the highest in the sheet). A real version would assign IDs in one place on the server.
+- **Updating a row.** If a customer changes an order already in the sheet, the Order Desk adds a
+  new row (and warns about the older one); it never edits existing rows.
+- **The record of rows added is per browser**, like approvals. The server's duplicate check is
+  what stops a second row.
+- **Write to sheet on Vercel** needs the key from a secret setting rather than a file path.
 
 ## Next steps
 

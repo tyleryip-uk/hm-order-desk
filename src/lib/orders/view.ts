@@ -20,6 +20,8 @@ import {
   type SpecField,
 } from "@/lib/spec/types";
 import { findQuoteRanges, type Highlight, type HighlightKind } from "@/lib/text/highlight";
+import { SHEET_COLUMNS } from "@/lib/sheet/columns";
+import { ROW_PROBLEMS, sheetRow } from "@/lib/sheet/row";
 import { summariseOrder } from "@/lib/spec/summary";
 import { boardCard, type BoardCard } from "./board";
 import type { Order } from "./order";
@@ -127,7 +129,24 @@ export interface OrderPageView {
   history: HistoryItemView[];
   /** The draft message to the customer, or why none is needed. Null if Claude's answer couldn't be used. */
   chase: ChaseView | null;
+  /** The row for the Google Sheet, or why the order can't go in yet. Null if Claude's answer couldn't be used. */
+  sheet: SheetView | null;
 }
+
+/** The sheet row to preview before anything is written. */
+export type SheetView =
+  | {
+      kind: "row";
+      /** Exactly what will be written, in column order (Order ID blank until it's written). */
+      cells: string[];
+      columns: { name: string; value: string }[];
+      /** The delivery year the customer didn't give: staff must confirm it. */
+      assumedYear: number | null;
+      warnings: string[];
+    }
+  | { kind: "not-ready"; message: string };
+
+export const SHEET_NOT_READY = "This order can be added to the sheet once it's Ready to quote.";
 
 /**
  * A message staff can copy and send to the customer themselves (the app never sends it),
@@ -358,6 +377,19 @@ export function chaseView(order: Order & { result: { ok: true } }): ChaseView {
   };
 }
 
+/** The sheet row preview for an order whose spec could be read. */
+export function sheetView(order: Order): SheetView {
+  const row = sheetRow(order);
+  if (!row.ok) return { kind: "not-ready", message: row.problem === ROW_PROBLEMS.notReady ? SHEET_NOT_READY : row.problem };
+  return {
+    kind: "row",
+    cells: row.cells,
+    columns: SHEET_COLUMNS.map((name, i) => ({ name, value: row.cells[i] })),
+    assumedYear: row.assumedYear,
+    warnings: row.warnings,
+  };
+}
+
 /** Everything the order page shows. `log` is the order's approval log (for the history). */
 export function orderPageView(order: Order, log: LogEntry[] = []): OrderPageView {
   const { conversation, result } = order;
@@ -370,7 +402,7 @@ export function orderPageView(order: Order, log: LogEntry[] = []): OrderPageView
   };
 
   if (!result.ok) {
-    return { ...base, error: result.error, product: [], details: [], notes: [], sheetNotes: "", chase: null };
+    return { ...base, error: result.error, product: [], details: [], notes: [], sheetNotes: "", chase: null, sheet: null };
   }
 
   const { product, details } = result.spec;
@@ -384,6 +416,7 @@ export function orderPageView(order: Order, log: LogEntry[] = []): OrderPageView
     notes: details.notes.map((n, i) => noteView(n, i, messages)),
     sheetNotes: sheetNotes(result.spec),
     chase: chaseView({ ...order, result }),
+    sheet: sheetView(order),
   };
 }
 

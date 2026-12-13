@@ -9,6 +9,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { appendEntry, APPROVALS_KEY, loadLogs, parseLogs, readRaw, resetDemo, saveStaffName, STAFF_NAME_KEY, STORE_PROBLEMS, type LoadResult, type StorageLike } from "@/lib/approvals/store";
 import type { LogEntry, Stamp } from "@/lib/approvals/log";
+import { parseSheetWrites, saveSheetWrite, SHEET_WRITES_KEY, type SheetWrite, type SheetWrites } from "@/lib/sheet/written";
 
 /** Before the page has read the browser's storage (server render and first paint). */
 const NOT_READ = "\u0000not-read";
@@ -82,6 +83,19 @@ export function saveEntry(orderId: string, entry: LogEntry): string | null {
 /** The latest saved log for one order (read fresh, in case another tab added to it). */
 export function currentLog(orderId: string): LogEntry[] {
   return loadLogs(storage()).logs[orderId] ?? [];
+}
+
+/** Orders this browser has added to the sheet. */
+export function useSheetWrites(): SheetWrites {
+  const raw = useRaw(SHEET_WRITES_KEY);
+  return useMemo(() => (raw === null || raw.startsWith(NOT_READ) ? {} : parseSheetWrites(raw)), [raw]);
+}
+
+/** Records that an order was added to the sheet. False if the browser wouldn't save it. */
+export function recordSheetWrite(orderId: string, record: SheetWrite): boolean {
+  const saved = saveSheetWrite(storage(), orderId, record);
+  notify();
+  return saved;
 }
 
 export function resetSavedApprovals(): string | null {

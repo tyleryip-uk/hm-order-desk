@@ -1,0 +1,110 @@
+/**
+ * The row the Order Desk writes to the team's Google Sheet (or offers as a CSV), in the
+ * exact column order of the sheet. Pure: the server rebuilds it the same way before writing,
+ * and refuses if it differs from the preview the person confirmed.
+ *
+ *   - Only orders that are "Ready to quote".
+ *   - Only confirmed (or approved) values; partner and delivery details left blank if missing.
+ *   - Order ID is left blank here: it's assigned from the sheet when the row is written.
+ *   - Quote (£), Deposit paid and Make start are left blank for staff.
+ *   - Delivery week is converted to "w/c 18 Jan 2027"; an assumed year must be confirmed.
+ *   - Last updated is the latest customer message quoted by any value in the row.
+ */
+
+import type { Order } from "@/lib/orders/order";
+import { noteGoesToSheet } from "@/lib/spec/notes";
+import { summariseOrder } from "@/lib/spec/summary";
+import { PRODUCT_FIELDS, type Evidence, type OrderSpec, type SpecField } from "@/lib/spec/types";
+import { SHEET_COLUMNS, type SheetColumn } from "./columns";
+import { deliveryWeek } from "./delivery-week";
+import { sheetNotes } from "./notes";
+
+export const SHEET_STATUS = "Ready to quote";
+
+export const ROW_PROBLEMS = {
+  unreadable: "Claude's answer for this order couldn't be used, so it can't go in the sheet.",
+  notReady: "Only orders that are Ready to quote can be added to the sheet.",
+} as const;
+
+export interface SheetRow {
+  /** One value per column, in SHEET_COLUMNS order. Order ID is "" until the row is written. */
+  cells: string[];
+  /** Set when the delivery week's year wasn't given by the customer: staff must confirm it. */
+  assumedYear: number | null;
+  /** Things staff should know before writing (e.g. a delivery week left blank). */
+  warnings: string[];
+}
+
+export type SheetRowResult = ({ ok: true } & SheetRow) | { ok: false; problem: string };
+
+const confirmed = <T>(f: SpecField<T>): T | null => (f.status === "confirmed" ? f.value : null);
+
+/** Latest timestamp of a verified customer quote. */
+function latestCustomerTime(evidence: Evidence[]): string | null {
+  const times = evidence.filter((e) => e.verified && e.sender === "customer" && e.timestamp).map((e) => e.timestamp!);
+  return times.length > 0 ? times.reduce((a, b) => (b > a ? b : a)) : null;
+}
+
+/** "2026-11-17T20:05" → "17/11/2026 20:05". */
+export function formatLastUpdated(timestamp: string | null): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(timestamp ?? "");
+  return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : "";
+}
+
+function lastUpdated(spec: OrderSpec): string | null {
+  const { partner, deliveryTown, deliveryWeek: week, notes } = spec.details;
+  const evidence = [
+    ...PRODUCT_FIELDS.flatMap((f) => spec.product[f].evidence),
+    ...[partner, deliveryTown, week].filter((f) => f.status === "confirmed").flatMap((f) => f.evidence),
+    ...notes.filter(noteGoesToSheet).flatMap((n) => n.evidence),
+  ];
+  return latestCustomerTime(evidence);
+}
+
+export function sheetRow(order: Order): SheetRowResult {
+  if (!order.result.ok) return { ok: false, problem: ROW_PROBLEMS.unreadable };
+  const spec = order.result.spec;
+  if (!summariseOrder(spec).readyToQuote) return { ok: false, problem: ROW_PROBLEMS.notReady };
+
+  const { product, details } = spec;
+  const warnings: string[] = [];
+
+  let week = "";
+  let assumedYear: number | null = null;
+  const weekWording = confirmed(details.deliveryWeek);
+  if (weekWording !== null) {
+    const converted = deliveryWeek(weekWording, latestCustomerTime(details.deliveryWeek.evidence));
+    if (converted.ok) {
+      week = converted.text;
+      if (converted.assumedYear) assumedYear = converted.year;
+      warnings.push(...converted.warnings);
+    } else {
+      warnings.push(`Delivery week: “${weekWording}”. ${converted.problem}`);
+    }
+  }
+
+  const values: Record<SheetColumn, string> = {
+    "Order ID": "",
+    Customer: details.customer,
+    Channel: details.channel ?? "",
+    Partner: confirmed(details.partner) ?? "",
+    Status: SHEET_STATUS,
+    "Width (mm)": String(product.widthMm.value),
+    "Height (mm)": String(product.heightMm.value),
+    "Depth (mm)": String(product.depthMm.value),
+    "Paint colour": String(product.paintColour.value),
+    "Stone top": String(product.stoneTop.value),
+    Basin: String(product.basin.value),
+    Taps: String(product.taps.value),
+    Waste: String(product.waste.value),
+    "Quote (£)": "",
+    "Deposit paid": "",
+    "Make start": "",
+    "Delivery week": week,
+    "Delivery address (town)": confirmed(details.deliveryTown) ?? "",
+    Notes: sheetNotes(spec),
+    "Last updated": formatLastUpdated(lastUpdated(spec)),
+  };
+
+  return { ok: true, cells: SHEET_COLUMNS.map((c) => values[c]), assumedYear, warnings };
+}

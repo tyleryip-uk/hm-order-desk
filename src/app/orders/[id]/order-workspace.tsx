@@ -7,7 +7,7 @@
  * approval clicks up (the rules that check them are in src/lib/approvals/log.ts).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ApprovedView, FieldRowView, HistoryItemView, MessageView, NoteView, OrderPageView, QuoteView, Selectable } from "@/lib/orders/view";
 import { splitIntoSegments, type Highlight } from "@/lib/text/highlight";
 import { ChaseDraftSection } from "./chase-draft";
@@ -51,11 +51,14 @@ export function OrderWorkspace({
   controls,
   focusRequest,
   onFocusDone,
+  sheetSection,
 }: {
   view: OrderPageView;
   controls: ApprovalControls | null;
   focusRequest: FocusRequest | null;
   onFocusDone: () => void;
+  /** "Write to sheet", shown after the notes. */
+  sheetSection?: ReactNode;
 }) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const items: Selectable[] = [...view.product, ...view.details, ...view.notes];
@@ -96,6 +99,7 @@ export function OrderWorkspace({
         {!view.error && (
           <Notes notes={view.notes} sheetNotes={view.sheetNotes} selectedKey={selectedKey} onToggle={toggle} onClear={clear} controls={controls} />
         )}
+        {sheetSection}
         {view.chase && <ChaseDraftSection chase={view.chase} />}
         <History items={view.history} />
       </section>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { activeApprovals, type ApprovalEntry, type LogEntry } from "@/lib/approvals/log";
 import { sampleOrder } from "@/test/orders";
 import { buildOrder } from "./order";
-import { approvalHistory, HISTORY_STATES, NOTE_LABELS, NOT_GIVEN, NOTHING_TO_ASK, orderPageView, savedAnnouncement } from "./view";
+import { approvalHistory, HISTORY_STATES, NOTE_LABELS, NOT_GIVEN, NOTHING_TO_ASK, orderPageView, savedAnnouncement, SHEET_NOT_READY } from "./view";
 import { orList } from "@/lib/spec/labels";
 
 const row = (view: ReturnType<typeof orderPageView>, key: string) =>
@@ -263,5 +263,24 @@ describe("orderPageView: chase draft", () => {
 
   it("no chase when Claude's answer couldn't be used", () => {
     expect(orderPageView(buildOrder("x", null, null)).chase).toBeNull();
+  });
+});
+
+describe("orderPageView: sheet row", () => {
+  it("Emma (Ready to quote) has a row to preview, in the sheet's column order", () => {
+    const sheet = orderPageView(sampleOrder("emma")).sheet;
+    if (sheet?.kind !== "row") throw new Error("expected a row");
+    expect(sheet.columns[0]).toEqual({ name: "Order ID", value: "" });
+    expect(sheet.columns[1]).toEqual({ name: "Customer", value: "Emma Clarke" });
+    expect(sheet.columns.map((c) => c.value)).toEqual(sheet.cells);
+    expect(sheet.assumedYear).toBeNull();
+  });
+
+  it("orders that aren't ready say so", () => {
+    expect(orderPageView(sampleOrder("raj")).sheet).toEqual({ kind: "not-ready", message: SHEET_NOT_READY });
+  });
+
+  it("no sheet section when Claude's answer couldn't be used", () => {
+    expect(orderPageView(buildOrder("x", null, null)).sheet).toBeNull();
   });
 });

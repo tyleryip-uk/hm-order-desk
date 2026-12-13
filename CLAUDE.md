@@ -79,8 +79,10 @@ will trust and actually use." Every design decision should serve that.
 
 - `npm run dev`: local app at http://localhost:3000
 - `npm test`: unit tests (Vitest, `src/**/*.test.ts`); `npm run test:watch` while working
-- `npm run test:e2e`: browser checks (Playwright, `e2e/*.spec.ts`); reuses a dev server on port 3000
-  or starts one. Uses recorded replies, never the live API. First time: `npx playwright install chromium`
+- `npm run test:e2e`: browser checks (Playwright, `e2e/*.spec.ts`); always starts its own dev server
+  on port 3100 (build folder `.next-e2e`) with the Google Sheet settings blank, and stops if that
+  server reports the sheet as set up, so tests never write to a real sheet. Uses recorded replies,
+  never the live API. First time: `npx playwright install chromium`
 - `npm run typecheck`: `tsc --noEmit`
 - `npm run lint`: ESLint
 - `npm run build`: production build
@@ -92,6 +94,10 @@ will trust and actually use." Every design decision should serve that.
 
 - `ANTHROPIC_API_KEY`: server only, never in code or commits
 - `ANTHROPIC_MODEL`: Claude model for extraction; defaults to `claude-opus-5-5` (`src/lib/config.ts`)
+- `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_TAB` (default "Orders"), `GOOGLE_APPLICATION_CREDENTIALS` (path to
+  the service-account key file, outside the project): the Google Sheet (`src/lib/sheet/config.ts`).
+  Never read or print the key file; only check the settings are set and the file exists.
+  Unit tests use a fake sheet client; `google-auth-library` is stubbed in `vitest.config.mts`
 
 ## Working style
 

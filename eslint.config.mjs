@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Build folder of the browser checks' own dev server (playwright.config.ts).
+    ".next-e2e/**",
   ]),
 ]);
 

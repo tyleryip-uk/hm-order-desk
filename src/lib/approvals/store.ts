@@ -8,6 +8,7 @@
  */
 
 import { z } from "zod";
+import { SHEET_WRITES_KEY } from "@/lib/sheet/written";
 import type { LogEntry } from "./log";
 
 export const APPROVALS_KEY = "hm-order-desk:approvals:v1";
@@ -50,7 +51,8 @@ const withdrawalSchema = z.object({
   withdrawnAt: z.iso.datetime(),
 });
 
-const entrySchema = z.discriminatedUnion("type", [approvalSchema, withdrawalSchema]);
+/** One saved log entry (also used to check approval logs sent to the server). */
+export const entrySchema = z.discriminatedUnion("type", [approvalSchema, withdrawalSchema]);
 
 export interface LoadResult {
   logs: ApprovalLogs;
@@ -122,12 +124,13 @@ export function appendEntry(storage: StorageLike | null, orderId: string, entry:
   }
 }
 
-/** "Reset demo": removes every saved approval (and anything kept aside). Returns a problem or null. */
+/** "Reset demo": removes every saved approval (and anything kept aside) and the record of rows added to the sheet (not the rows themselves). Returns a problem or null. */
 export function resetDemo(storage: StorageLike | null): string | null {
   if (!storage) return STORE_PROBLEMS.cantSave;
   try {
     storage.removeItem(APPROVALS_KEY);
     storage.removeItem(UNREADABLE_KEY);
+    storage.removeItem(SHEET_WRITES_KEY);
     return null;
   } catch {
     return STORE_PROBLEMS.cantSave;

@@ -729,3 +729,36 @@ fieldset.approve-controls legend {
   padding: 0.4rem 0.6rem;
   margin-bottom: 0.75rem;
 }
+
+/* Write to sheet */
+.sheet-write {
+  margin-top: 1.5rem;
+}
+
+.sheet-write h3 {
+  margin-bottom: 0.5rem;
+}
+
+.sheet-preview th[scope="row"] {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.assumed-year {
+  background: #fde68a;
+  font-weight: 700;
+  padding: 0 0.2rem;
+  border-radius: 0.2rem;
+}
+
+.confirm-year {
+  margin: 0.75rem 0;
+  font-weight: 600;
+}
+
+.sheet-warning {
+  border-left: 4px solid #b45309;
+  background: #fffbeb;
+  padding: 0.4rem 0.6rem;
+  margin: 0.75rem 0;
+}

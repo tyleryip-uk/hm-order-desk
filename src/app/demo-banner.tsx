@@ -12,7 +12,7 @@ export function DemoBanner() {
   const [message, setMessage] = useState<string | null>(null);
 
   const reset = () => {
-    if (!window.confirm("Reset the demo? This removes every approval and withdrawal saved in this browser.")) return;
+    if (!window.confirm("Reset the demo? This removes every approval and withdrawal saved in this browser, and its note of orders added to the Google Sheet (rows already in the sheet stay there).")) return;
     setMessage(resetSavedApprovals() ?? "Demo reset: no approvals are saved now.");
   };
 

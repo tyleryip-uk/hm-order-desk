@@ -14,6 +14,7 @@ import type { OrderSpec } from "@/lib/spec/types";
 import { currentLog, newStamp, saveEntry, useSavedApprovals, useStaffName } from "../../saved-approvals";
 import { SavedApprovalsStatus } from "../../saved-approvals-status";
 import { OrderWorkspace, type ApprovalControls, type FocusRequest } from "./order-workspace";
+import { SheetWriteSection } from "./sheet-write";
 
 const NO_ENTRIES: LogEntry[] = [];
 
@@ -112,6 +113,11 @@ export function OrderView({ files }: { files: OrderFiles }) {
         controls={saved.ready ? controls : null}
         focusRequest={focusRequest}
         onFocusDone={() => setFocusRequest(null)}
+        sheetSection={
+          view.sheet && saved.ready ? (
+            <SheetWriteSection orderId={files.id} sheet={view.sheet} staffName={staffName} focusName={() => nameRef.current?.focus()} />
+          ) : null
+        }
       />
     </>
   );
