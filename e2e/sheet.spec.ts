@@ -49,3 +49,34 @@ test("Raj isn't ready to quote: no Write to sheet button", async ({ page }) => {
   await expect(section(page)).toContainText("This order can be added to the sheet once it's Ready to quote.");
   await expect(section(page).getByRole("button")).toHaveCount(0);
 });
+
+test("an order already in the sheet says so at the top and offers no Add button", async ({ page }) => {
+  // Answered in the browser: these requests never reach the test server (which has no sheet) or Google.
+  let posts = 0;
+  await page.route("**/api/sheet", async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { configured: true, problem: null } });
+    posts++;
+    expect(route.request().postDataJSON()).toMatchObject({ mode: "check", orderId: "emma-clarke" });
+    return route.fulfill({
+      status: 409,
+      json: {
+        ok: false,
+        problem: "This order is already in the sheet as HM-2026-0001. Nothing was added.",
+        alreadyInSheet: { sheetOrderId: "HM-2026-0001" },
+      },
+    });
+  });
+
+  await openOrder(page, "emma-clarke");
+  await section(page).getByRole("button", { name: "Write to sheet" }).click();
+
+  const already = section(page).locator(".sheet-already");
+  await expect(already).toHaveText("Already in the sheet as HM-2026-0001. Nothing more will be added for this order.");
+  // It comes before the preview table.
+  const box = await already.boundingBox();
+  const table = await section(page).getByRole("table").boundingBox();
+  expect(box!.y).toBeLessThan(table!.y);
+  await expect(section(page).getByRole("button", { name: "Add this row to the sheet" })).toHaveCount(0);
+  await expect(section(page)).not.toContainText("Nothing was added.");
+  expect(posts).toBe(1);
+});

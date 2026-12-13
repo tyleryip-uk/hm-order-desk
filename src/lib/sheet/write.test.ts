@@ -92,6 +92,7 @@ describe("handleSheetRequest", () => {
     expect(await handleSheetRequest(emma(), filesFor("emma"), sheet.client, NOW)).toEqual({
       ok: false,
       problem: "This order is already in the sheet as HM-2026-0007. Nothing was added.",
+      alreadyInSheet: { sheetOrderId: "HM-2026-0007" },
     });
     expect(sheet.appended).toEqual([]);
   });
@@ -102,8 +103,28 @@ describe("handleSheetRequest", () => {
     expect(await handleSheetRequest(emma(), filesFor("emma"), sheet.client, NOW)).toEqual({
       ok: false,
       problem: "This order is already in the sheet as HM-2026-0001. Nothing was added.",
+      alreadyInSheet: { sheetOrderId: "HM-2026-0001" },
     });
     expect(sheet.appended).toHaveLength(1);
+  });
+
+  it("check mode reports an order already in the sheet the same way, and writes nothing", async () => {
+    const sheet = fakeSheet([[...SHEET_COLUMNS], sheetLine("HM-2026-0001", "Emma Clarke", "17/11/2026 20:05")]);
+    expect(await handleSheetRequest(emma({ mode: "check" }), filesFor("emma"), sheet.client, NOW)).toEqual({
+      ok: false,
+      problem: "This order is already in the sheet as HM-2026-0001. Nothing was added.",
+      alreadyInSheet: { sheetOrderId: "HM-2026-0001" },
+    });
+    expect(sheet.appended).toEqual([]);
+  });
+
+  it("an existing row without an Order ID still counts as already in the sheet", async () => {
+    const sheet = fakeSheet([[...SHEET_COLUMNS], sheetLine("", "Emma Clarke", "17/11/2026 20:05")]);
+    expect(await handleSheetRequest(emma(), filesFor("emma"), sheet.client, NOW)).toEqual({
+      ok: false,
+      problem: "This order is already in the sheet. Nothing was added.",
+      alreadyInSheet: { sheetOrderId: null },
+    });
   });
 
   it("lists older rows for the same customer, and still allows adding", async () => {

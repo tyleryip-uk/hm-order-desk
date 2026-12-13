@@ -2,7 +2,7 @@
  * The only place the Order Desk talks to Google Sheets. Server only: importing this from
  * browser code fails the build, so the service account never leaves the server.
  *
- * google-auth-library reads the key file itself (from GOOGLE_APPLICATION_CREDENTIALS); our
+ * google-auth-library finds and reads the key file itself, from GOOGLE_APPLICATION_CREDENTIALS; our
  * code never opens it, logs it or puts it in a message. Rows are added with
  * valueInputOption RAW, so nothing a customer wrote is ever run as a formula.
  * Unit tests never import this file: they use a fake SheetClient (and vitest.config.mts
@@ -31,7 +31,10 @@ function range(tab: string): string {
 }
 
 export function googleSheetClient(settings: Extract<SheetSettings, { configured: true }>): SheetClient {
-  const auth = new GoogleAuth({ keyFile: settings.credentialsPath, scopes: [SCOPE] });
+  // No keyFile option (deprecated): the library finds the key through GOOGLE_APPLICATION_CREDENTIALS
+  // itself (Application Default Credentials). Only built after sheetSettings has checked that
+  // setting is set and the file exists, so it never falls back to other credentials on this machine.
+  const auth = new GoogleAuth({ scopes: [SCOPE] });
   const base = `${API}/${encodeURIComponent(settings.sheetId)}/values/${encodeURIComponent(range(settings.tab))}`;
 
   const authorised = async () => {

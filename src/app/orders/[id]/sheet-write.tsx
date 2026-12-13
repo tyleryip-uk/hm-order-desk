@@ -15,7 +15,25 @@ import { csvFileName, sheetRowCsv } from "@/lib/sheet/csv";
 import type { SheetResponse } from "@/lib/sheet/write";
 import { currentLog, recordSheetWrite, useSheetWrites } from "../../saved-approvals";
 
-type Check = { state: "idle" } | { state: "checking" } | { state: "done"; sheetOrderId: string; sameCustomer: string[] } | { state: "problem"; text: string };
+type Check =
+  | { state: "idle" }
+  | { state: "checking" }
+  | { state: "done"; sheetOrderId: string; sameCustomer: string[] }
+  /** The server found this order already in the sheet: nothing more can be added. */
+  | { state: "already"; sheetOrderId: string | null }
+  | { state: "problem"; text: string };
+
+/** The check's result as a Check state. */
+function checkState(result: SheetResponse): Check {
+  if (result.ok) return { state: "done", sheetOrderId: result.sheetOrderId, sameCustomer: result.sameCustomer };
+  if (result.alreadyInSheet) return { state: "already", sheetOrderId: result.alreadyInSheet.sheetOrderId };
+  return { state: "problem", text: result.problem };
+}
+
+/** "Already in the sheet as HM-2026-0001" (or without the ID if that row has none). */
+export function alreadyInSheetText(sheetOrderId: string | null): string {
+  return sheetOrderId ? `Already in the sheet as ${sheetOrderId}` : "Already in the sheet";
+}
 
 export const SHEET_TEXT = {
   heading: "Write to sheet",
@@ -102,7 +120,7 @@ function Preview({
     if (!status?.configured) return;
     setCheck({ state: "checking" });
     const result = await postSheet(request("check"));
-    setCheck(result.ok ? { state: "done", sheetOrderId: result.sheetOrderId, sameCustomer: result.sameCustomer } : { state: "problem", text: result.problem });
+    setCheck(checkState(result));
   };
 
   const yearMissing = sheet.assumedYear !== null && !yearConfirmed;
@@ -121,6 +139,11 @@ function Preview({
     setMessage(null);
     const result = await postSheet(request("write"));
     setWriting(false);
+    if (!result.ok && result.alreadyInSheet) {
+      // Someone added it since the check: show it at the top, like the check would have.
+      setCheck(checkState(result));
+      return;
+    }
     if (!result.ok) {
       setMessage(result.problem);
       return;
@@ -158,6 +181,11 @@ function Preview({
 
   return (
     <>
+      {check.state === "already" && (
+        <p className="sheet-already">
+          <strong>{alreadyInSheetText(check.sheetOrderId)}</strong>. Nothing more will be added for this order.
+        </p>
+      )}
       <table className="fields sheet-preview">
         <caption>Row for the sheet: check every value</caption>
         <thead>
@@ -203,9 +231,11 @@ function Preview({
             </p>
           )}
           <div className="chase-actions">
-            <button type="button" className="approve-button" onClick={add} disabled={writing || check.state === "checking"}>
-              {writing ? "Adding…" : "Add this row to the sheet"}
-            </button>
+            {check.state !== "already" && (
+              <button type="button" className="approve-button" onClick={add} disabled={writing || check.state === "checking"}>
+                {writing ? "Adding…" : "Add this row to the sheet"}
+              </button>
+            )}
             <button type="button" className="link-button" onClick={() => setOpen(false)}>
               Close preview
             </button>
@@ -234,6 +264,7 @@ function Preview({
 /** One preview cell: "(blank)" for empty, the Order ID it will get, and the assumed year marked. */
 function CellValue({ name, value, assumedYear, check }: { name: string; value: string; assumedYear: number | null; check: Check }) {
   if (name === "Order ID") {
+    if (check.state === "already") return <span>{check.sheetOrderId ?? "(blank in the sheet)"} <span className="secondary">(already in the sheet)</span></span>;
     if (check.state === "done") return <span>{check.sheetOrderId} <span className="secondary">(next number in the sheet, confirmed when added)</span></span>;
     if (check.state === "checking") return <span className="secondary">Checking the sheet…</span>;
     return <span className="not-given">(blank: given when added to the sheet)</span>;

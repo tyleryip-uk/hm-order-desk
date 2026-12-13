@@ -762,3 +762,10 @@ fieldset.approve-controls legend {
   padding: 0.4rem 0.6rem;
   margin: 0.75rem 0;
 }
+
+.sheet-already {
+  border-left: 4px solid #14532d;
+  background: #e8f5ec;
+  padding: 0.4rem 0.6rem;
+  margin-bottom: 0.75rem;
+}

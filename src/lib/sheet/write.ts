@@ -48,7 +48,12 @@ export type SheetResponse =
       /** Order IDs of other rows for the same customer already in the sheet. */
       sameCustomer: string[];
     }
-  | { ok: false; problem: string };
+  | {
+      ok: false;
+      problem: string;
+      /** Set when the refusal is because this order is already in the sheet (Order ID null if that row has none). */
+      alreadyInSheet?: { sheetOrderId: string | null };
+    };
 
 export const WRITE_PROBLEMS = {
   badRequest: "The request couldn't be read. Reload the page and try again.",
@@ -101,7 +106,11 @@ export async function handleSheetRequest(
   const already = body.find((r) => at(r, "Customer") === customer && at(r, "Last updated") === updated);
   if (already) {
     const id = at(already, "Order ID");
-    return { ok: false, problem: `This order is already in the sheet${id ? ` as ${id}` : ""}. Nothing was added.` };
+    return {
+      ok: false,
+      problem: `This order is already in the sheet${id ? ` as ${id}` : ""}. Nothing was added.`,
+      alreadyInSheet: { sheetOrderId: id || null },
+    };
   }
   const sameCustomer = body.filter((r) => at(r, "Customer") === customer).map((r) => at(r, "Order ID") || "(no Order ID)");
 
