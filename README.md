@@ -1,46 +1,32 @@
 # Order Desk: Hollins & Marsh (prototype)
 
-A prototype for Hollins & Marsh, a fictional UK maker of made-to-measure bathroom furniture. It
-turns a customer conversation (email, WhatsApp, Instagram) into an order spec that staff can trust:
-every value carries the customer's own words, staff approve what needs a person, and nothing is
-sent to a customer or written to the team's Google Sheet without someone confirming it. See
-`CLAUDE.md` for the brief and the trust rules.
+## What this is
 
-## What this prototype does, and doesn't
+Hollins & Marsh make made-to-measure, high-end bathroom furniture in the UK. Customers send their
+choices by email, WhatsApp, Instagram and phone, and staff spend hours reading back through
+messages and chasing details before they can quote. Everything runs off one Google Sheet the team
+trusts.
 
-- **Does:** shows four fictional sample orders, read by Claude ahead of time (the replies are saved
-  in `data/recorded-replies/`). For each one: an order board, the spec with the customer's words
-  highlighted, staff approvals with a history, a draft message to the customer, and "Write to
-  sheet" (a preview, then a row in the Google Sheet or a CSV download).
-- **Doesn't (yet):** import or paste a new conversation, or read one live with Claude while you
-  wait. Opening a page never calls Claude. Approvals are saved only in your browser, and there's
-  no sign-in.
+The Order Desk turns a customer conversation into an order spec staff can trust: size, paint
+colour, stone top, basin, taps and waste, each shown with the customer's own words it came from.
+Staff approve what needs a person, get a ready-to-edit message for anything still missing, and add
+the finished order to the sheet. Nothing is sent to a customer or written to the sheet without a
+person confirming it.
 
-## Getting started
+This prototype shows four sample orders. The customers and conversations are fictional, and
+Claude read them ahead of time (the replies are saved in `data/recorded-replies/`). It doesn't
+yet import a new conversation or call Claude live, approvals are saved only in your browser, and
+there's no sign-in.
 
-Needs Node.js 20.12 or later.
+## Try the live demo
 
-```bash
-npm install
-npm run dev        # http://localhost:3000
-```
+**[Live demo](LINK-TO-BE-ADDED)**
 
-No settings are needed to run the app or the tests. In another terminal: `npm test` (unit tests)
-and `npm run test:e2e` (browser checks; first time `npx playwright install chromium`).
+Start on the order board, open an order, and click any field to see the customer's words it came
+from. Approve Sophie's two changes to see her order become Ready to quote. On the demo, "Write to
+sheet" offers the CSV download only. "Reset demo" clears your approvals.
 
-Optional settings go in `.env.local` (copy `.env.example`):
-
-- `ANTHROPIC_API_KEY` is only for `npm run record-fixtures`, which sends the four sample
-  conversations to Claude (live API, costs a few pence; use a dedicated key with a low spending
-  limit) and **overwrites** the saved replies in `data/recorded-replies/`. The sample orders and
-  the tests are built from those files, so re-recording can change what the app shows and make
-  tests fail until they're updated. Run it by hand only.
-- The Google Sheet settings: see "Google Sheet set-up" below.
-
-`CLAUDE.md` holds this project's guidance for AI coding assistants (the brief, trust rules and
-commands). `AGENTS.md` is written by Next.js itself when `next dev` runs; it's kept as Next writes it.
-
-## Screens
+**What you'll see:**
 
 - **Order board (`/`)**: one card per order, sorted by action needed (Needs staff check, then
   Waiting on customer, then Ready to quote; newest customer message first in each group).
@@ -71,7 +57,59 @@ commands). `AGENTS.md` is written by Next.js itself when `next dev` runs; it's k
   sheet" adds it with the next Order ID; otherwise "Download CSV" gives the same row (Order ID
   blank) to add by hand.
 
-## Google Sheet set-up (optional)
+## How it decides what to trust
+
+The founder's brief: "I don't want a lazy button that makes mistakes. I want something my team will
+trust and actually use." So the AI's answer is treated as a suggestion, and every value is checked
+in code before it's shown as confirmed:
+
+- **The customer's own words, word for word.** Every value needs a quote that appears exactly in
+  the message it's attributed to (ignoring only case, spacing, dash and quote-mark styles), and at
+  least one quote must be from the customer, not staff. If a quote can't be found, the field is
+  unverified and never shown as confirmed.
+- **The words must fit the catalogue.** Values must be in `data/catalogue.json`, and the
+  customer's words must name that option and no other. "The dark green one" isn't guessed: staff
+  see the candidates and the draft message asks the customer.
+- **Numbers can't be approved into being.** A size must be given for that measurement ("1000mm
+  wide", "W1000"), and a taps quantity or delivery date must be in the customer's words. If not,
+  the order waits for the customer; no approval can clear it.
+- **Latest decision wins, with the history shown.** If the customer changes their mind, the new
+  value is used, the earlier one is shown, and a person approves the change.
+- **Rules that span fields.** For example, double basins need a width of at least 1200 mm, and a
+  taps count that doesn't fit the basin needs a staff check.
+- **Nothing happens automatically.** Messages to customers are drafts staff copy themselves. A row
+  is added to the sheet only after a person confirms an exact preview, and the server rebuilds the
+  order and refuses if anything differs.
+- **The AI's reply is checked first.** If it doesn't match the expected format, the order shows a
+  clear error and stays under "Needs staff check", and staff read the conversation themselves.
+
+The full rules are in `CLAUDE.md`; the checks are tested in `src/lib/**/*.test.ts`.
+
+## How to run it
+
+Needs Node.js 20.12 or later.
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+No settings are needed to run the app or the tests. In another terminal: `npm test` (unit tests)
+and `npm run test:e2e` (browser checks; first time `npx playwright install chromium`).
+
+Optional settings go in `.env.local` (copy `.env.example`):
+
+- `ANTHROPIC_API_KEY` is only for `npm run record-fixtures`, which sends the four sample
+  conversations to Claude (live API, costs a few pence; use a dedicated key with a low spending
+  limit) and **overwrites** the saved replies in `data/recorded-replies/`. The sample orders and
+  the tests are built from those files, so re-recording can change what the app shows and make
+  tests fail until they're updated. Run it by hand only.
+- The Google Sheet settings: see below.
+
+`CLAUDE.md` holds this project's guidance for AI coding assistants (the brief, trust rules and
+commands). `AGENTS.md` is written by Next.js itself when `next dev` runs; it's kept as Next writes it.
+
+### Google Sheet set-up (optional)
 
 1. In Google Cloud, create a service account, turn on the Google Sheets API, and create a JSON key.
    Save the key file **outside this project folder** (the app refuses one inside it).
