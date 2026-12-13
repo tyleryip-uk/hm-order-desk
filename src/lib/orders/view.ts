@@ -8,7 +8,7 @@ import { andList, DRAFT_CHANNELS, defaultDraftChannel, draftChaseMessage, fieldW
 import { chaseQuestions } from "@/lib/chase/questions";
 import { approvalFieldLabel, isWithdrawn, type ApprovalEntry, type LogEntry } from "@/lib/approvals/log";
 import type { Message } from "@/lib/conversation/types";
-import { sheetNotes } from "@/lib/sheet/notes";
+import { sheetNoteParts, sheetNotes } from "@/lib/sheet/notes";
 import { FIELD_LABELS, formatApprovalTime, formatMessageTime, formatValue, orList, senderLabel, STATUS_LABELS } from "@/lib/spec/labels";
 import {
   PRODUCT_FIELDS,
@@ -98,9 +98,11 @@ export interface NoteView extends Selectable {
   /** True for an unverified suggestion nobody has approved yet. */
   canApprove: boolean;
   approved: ApprovedView | null;
-  /** "Verified" or "Unverified suggestion: not added to the sheet unless approved". */
+  /** "Quoted from the customer" or "Unverified suggestion: not added to the sheet unless approved". */
   statusLabel: string;
   problems: string[];
+  /** The customer's own words behind the note, shown beside it (only quotes found word for word). */
+  customerQuotes: QuoteView[];
 }
 
 export interface MessageView {
@@ -143,6 +145,8 @@ export type SheetView =
       /** The delivery year the customer didn't give: staff must confirm it. */
       assumedYear: number | null;
       warnings: string[];
+      /** Each part of the Notes cell with where it comes from, shown beside it in the preview. */
+      noteSources: { text: string; sources: string[] }[];
     }
   | { kind: "not-ready"; message: string };
 
@@ -182,7 +186,7 @@ export interface HistoryItemView {
 
 export const NOT_GIVEN = "Not given yet";
 export const NOTE_LABELS = {
-  verified: "Verified",
+  verified: "Quoted from the customer",
   unverified: "Unverified suggestion: not added to the sheet unless approved",
   approved: "Unverified suggestion, approved for the sheet",
 } as const;
@@ -285,6 +289,7 @@ function noteView(note: NoteField, index: number, messages: Message[]): NoteView
     approved: approvedView(note.approval),
     statusLabel: verified ? NOTE_LABELS.verified : note.approval ? NOTE_LABELS.approved : NOTE_LABELS.unverified,
     problems: note.problems,
+    customerQuotes: quotes.filter((q) => q.found && q.senderIsCustomer),
     quotes,
     highlights: highlightsFor(quotes, messages),
     announcement: selectionAnnouncement(note.text, quotes),
@@ -387,7 +392,19 @@ export function sheetView(order: Order): SheetView {
     columns: SHEET_COLUMNS.map((name, i) => ({ name, value: row.cells[i] })),
     assumedYear: row.assumedYear,
     warnings: row.warnings,
+    noteSources: order.result.ok ? noteSources(order) : [],
   };
+}
+
+/** "“our plumber has already put the pipes in the wall.” (Emma Clarke, Tue 17 Nov 2026, 20:05)". */
+function noteSources(order: Order): { text: string; sources: string[] }[] {
+  if (!order.result.ok) return [];
+  const messages = order.conversation.messages;
+  return sheetNoteParts(order.result.spec).map((part) => {
+    const quotes = part.customerQuotes.map((e) => quoteView(e, "current", messages)).map((q) => `“${q.quote}” (${q.senderLabel}, ${q.timeLabel})`);
+    const approved = part.approvedBy ? [`Not found in the conversation; this exact text was approved by ${part.approvedBy}`] : [];
+    return { text: part.text, sources: [...quotes, ...approved] };
+  });
 }
 
 /** Everything the order page shows. `log` is the order's approval log (for the history). */

@@ -4,6 +4,7 @@ import { emptyField, type Evidence, type OrderSpec } from "@/lib/spec/types";
 import { sampleOrder } from "@/test/orders";
 import { EMMA_ROW } from "@/test/sheet";
 import { columnIndex, SHEET_COLUMNS, type SheetColumn } from "./columns";
+import { sheetNoteParts } from "./notes";
 import { formatLastUpdated, ROW_PROBLEMS, sheetRow } from "./row";
 
 const customerQuote = (timestamp: string, quote = "quote"): Evidence => ({
@@ -106,5 +107,25 @@ describe("formatLastUpdated", () => {
     expect(formatLastUpdated("2026-11-17T20:05")).toBe("17/11/2026 20:05");
     expect(formatLastUpdated("2026-11-17T20:05:31")).toBe("17/11/2026 20:05");
     expect(formatLastUpdated(null)).toBe("");
+  });
+});
+
+describe("sheetNoteParts", () => {
+  it("an approved unverified note says who approved it and has no customer quote", () => {
+    const order = emmaWith((spec) => {
+      spec.details.notes.push({
+        text: "Leave with neighbour",
+        status: "unverified",
+        evidence: [{ quote: "leave it next door", messageId: "m3", verified: false, timestamp: null, sender: null }],
+        problems: [],
+        approval: { field: "note", value: "Leave with neighbour", approvedBy: "Priya", approvedAt: "2026-12-11T14:05:00Z" },
+      });
+    });
+    if (!order.result.ok) throw new Error("expected a spec");
+    expect(sheetNoteParts(order.result.spec).map((p) => [p.text, p.customerQuotes.length, p.approvedBy])).toEqual([
+      ["Tap pipework already in wall", 1, null],
+      ["Leave with neighbour", 0, "Priya"],
+    ]);
+    expect(cell(sheetRow(order), "Notes")).toBe("Tap pipework already in wall; Leave with neighbour");
   });
 });

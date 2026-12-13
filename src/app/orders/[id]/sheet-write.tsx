@@ -200,6 +200,15 @@ function Preview({
               <th scope="row">{c.name}</th>
               <td>
                 <CellValue name={c.name} value={c.value} assumedYear={sheet.assumedYear} check={check} />
+                {c.name === "Notes" && sheet.noteSources.length > 0 && (
+                  <ul className="note-quotes">
+                    {sheet.noteSources.map((n) => (
+                      <li key={n.text}>
+                        <strong>{n.text}</strong>: {n.sources.length > 0 ? n.sources.join("; ") : "no customer quote"}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </td>
             </tr>
           ))}

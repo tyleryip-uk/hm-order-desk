@@ -232,6 +232,18 @@ function Notes({ notes, sheetNotes, selectedKey, onToggle, onClear, controls }: 
                   {note.label}
                 </button>{" "}
                 <span className={`status ${note.verified ? "status-confirmed" : "status-unverified"}`}>{note.statusLabel}</span>
+                {note.customerQuotes.length > 0 && (
+                  <ul className="note-quotes">
+                    {note.customerQuotes.map((q, i) => (
+                      <li key={`${q.messageId}-${i}`}>
+                        <q>{q.quote}</q>{" "}
+                        <span className="quote-source">
+                          {q.senderLabel}, {q.timeLabel}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {note.canApprove && controls && (
                   <div className="approve-controls">
                     <p className="secondary">Approving adds this exact text to the sheet&apos;s Notes column. It stays marked unverified.</p>

@@ -26,6 +26,9 @@ test("Emma: preview the row in the sheet's column order, then download it as CSV
   expect(await preview.getByRole("rowheader").allInnerTexts()).toEqual([...SHEET_COLUMNS]);
   await expect(preview.getByRole("row", { name: /^Paint colour/ })).toContainText("Heron Grey");
   await expect(preview.getByRole("row", { name: /^Notes/ })).toContainText("Tap pipework already in wall");
+  await expect(preview.getByRole("row", { name: /^Notes/ })).toContainText(
+    "Tap pipework already in wall: “our plumber has already put the pipes in the wall.” (Emma Clarke, Tue 17 Nov 2026, 20:05)",
+  );
   await expect(preview.getByRole("row", { name: /^Last updated/ })).toContainText("17/11/2026 20:05");
   await expect(preview.getByRole("row", { name: /^Order ID/ })).toContainText("(blank: given when added to the sheet)");
 

@@ -1,21 +1,44 @@
 # Order Desk: Hollins & Marsh (prototype)
 
-Turns a customer conversation (email, WhatsApp, Instagram) into a confirmed order spec that staff
-review and approve before anything is written to the Orders sheet. See `CLAUDE.md` for the brief
-and the trust rules.
+A prototype for Hollins & Marsh, a fictional UK maker of made-to-measure bathroom furniture. It
+turns a customer conversation (email, WhatsApp, Instagram) into an order spec that staff can trust:
+every value carries the customer's own words, staff approve what needs a person, and nothing is
+sent to a customer or written to the team's Google Sheet without someone confirming it. See
+`CLAUDE.md` for the brief and the trust rules.
+
+## What this prototype does, and doesn't
+
+- **Does:** shows four fictional sample orders, read by Claude ahead of time (the replies are saved
+  in `data/recorded-replies/`). For each one: an order board, the spec with the customer's words
+  highlighted, staff approvals with a history, a draft message to the customer, and "Write to
+  sheet" (a preview, then a row in the Google Sheet or a CSV download).
+- **Doesn't (yet):** import or paste a new conversation, or read one live with Claude while you
+  wait. Opening a page never calls Claude. Approvals are saved only in your browser, and there's
+  no sign-in.
 
 ## Getting started
 
+Needs Node.js 20.12 or later.
+
 ```bash
 npm install
-cp .env.example .env.local   # add ANTHROPIC_API_KEY (dedicated key, low spending limit)
-npm run dev
-npm test
+npm run dev        # http://localhost:3000
 ```
 
-`npm run record-fixtures` sends the four sample conversations to Claude (live API, costs a few
-pence) and saves the replies to `data/recorded-replies/`. The app's sample orders and the tests
-only ever use these saved replies: opening a page never calls Claude.
+No settings are needed to run the app or the tests. In another terminal: `npm test` (unit tests)
+and `npm run test:e2e` (browser checks; first time `npx playwright install chromium`).
+
+Optional settings go in `.env.local` (copy `.env.example`):
+
+- `ANTHROPIC_API_KEY` is only for `npm run record-fixtures`, which sends the four sample
+  conversations to Claude (live API, costs a few pence; use a dedicated key with a low spending
+  limit) and **overwrites** the saved replies in `data/recorded-replies/`. The sample orders and
+  the tests are built from those files, so re-recording can change what the app shows and make
+  tests fail until they're updated. Run it by hand only.
+- The Google Sheet settings: see "Google Sheet set-up" below.
+
+`CLAUDE.md` holds this project's guidance for AI coding assistants (the brief, trust rules and
+commands). `AGENTS.md` is written by Next.js itself when `next dev` runs; it's kept as Next writes it.
 
 ## Screens
 
@@ -26,7 +49,8 @@ only ever use these saved replies: opening a page never calls Claude.
   changed values, choose between candidates when the customer's words don't say which option, and
   approve unverified note suggestions (exact text only). Approval never clears an unverified quote,
   a catalogue or rule problem, or a number the customer didn't write (a size for that
-  measurement, a taps quantity, a delivery date). Every approval and withdrawal is listed in the approval history.
+  measurement, a taps quantity, a delivery date). Every approval and withdrawal is listed in the
+  approval history.
 - **Draft a message to the customer** (on the order page): a ready-to-edit message asking for the
   choices still missing, and for anything only the customer can settle (e.g. "did you mean Lichen
   Green or Forest Green?", or a field that can't be verified or isn't in the catalogue). Built from
@@ -34,9 +58,11 @@ only ever use these saved replies: opening a page never calls Claude.
   a greeting, our options and a sign-off, Instagram asking them to email the details. Staff edit it
   and press Copy; **the app never sends it**. When the waste is missing and the taps are known, the
   WhatsApp and email drafts name the waste in the same finish (from the catalogue's `finish`, e.g.
-  "To match your Brushed Brass taps, the matching option is the Click-clack Waste, Brushed Brass."). Changes staff can approve themselves aren't asked
-  about, and "Ready to quote" orders don't get a draft.
-
+  "To match your Brushed Brass taps, the matching option is the Click-clack Waste, Brushed
+  Brass."). Changes staff can approve themselves aren't asked about, and "Ready to quote" orders
+  don't get a draft.
+- **Notes** show the customer's own words beside them ("Quoted from the customer"), on the order
+  page and in the sheet preview, so staff can check the note says what the customer said.
 - **Write to sheet** (on the order page, for orders that are Ready to quote): a preview of the
   exact row in the sheet's column order (`data/google-sheet-columns.md`), with "Taps x2" and
   approved notes in Notes and the delivery week as "w/c 18 Jan 2027". If the customer didn't give

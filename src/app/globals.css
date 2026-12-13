@@ -769,3 +769,15 @@ fieldset.approve-controls legend {
   padding: 0.4rem 0.6rem;
   margin-bottom: 0.75rem;
 }
+
+/* The customer's words beside each note (order page and sheet preview) */
+.note-quotes {
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0 0;
+  font-size: 0.95em;
+}
+
+.note-quotes li {
+  overflow-wrap: anywhere;
+}

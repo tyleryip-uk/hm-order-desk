@@ -11,7 +11,8 @@ they can quote or start making. Everything runs off one Google Sheet that the te
 
 The Order Desk turns a customer conversation into a **confirmed order spec** that staff can trust:
 
-1. Import or paste a conversation (email thread, WhatsApp export, Instagram DMs).
+1. Import or paste a conversation (email thread, WhatsApp export, Instagram DMs). *Planned: the
+   prototype has four fictional sample conversations, read ahead of time (`record-fixtures`).*
 2. AI extracts the spec: size (width, height, depth), paint colour, stone top, basin, taps (and how
    many), waste.
    Each field has a status (`confirmed`, `missing`, `conflict`, `unverified`), the value, and the
@@ -81,12 +82,13 @@ will trust and actually use." Every design decision should serve that.
 ## Stack
 
 - Next.js (App Router), React, TypeScript (strict)
-- Claude API with tool use and structured output, called from server routes only
+- Claude API with tool use and structured output, server only (`src/lib/extract/extract.server.ts`).
+  Today it's only called by `npm run record-fixtures`; pages use the saved replies
 - Google Sheets API (service account) for the sheet; CSV export fallback
 - Tests: unit tests for extraction validation, evidence check, catalogue check and status logic,
   using recorded Claude responses (fixtures); tests never call the live API
-- Deployed on Vercel. The public demo uses pre-computed results for the sample conversations, plus
-  a rate-limited "try it live" option behind `LIVE_AI=true`
+- Deployed on Vercel. The public demo uses pre-computed results for the sample conversations.
+  *Planned:* a rate-limited "try it live" option behind `LIVE_AI=true` (not built)
 
 ## Commands
 

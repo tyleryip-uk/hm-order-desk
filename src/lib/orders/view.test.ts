@@ -284,3 +284,39 @@ describe("orderPageView: sheet row", () => {
     expect(orderPageView(buildOrder("x", null, null)).sheet).toBeNull();
   });
 });
+
+describe("orderPageView: notes show the customer's own words", () => {
+  it("Emma's note is 'Quoted from the customer', with her quote beside it", () => {
+    const [note] = orderPageView(sampleOrder("emma")).notes;
+    expect(note.statusLabel).toBe("Quoted from the customer");
+    expect(note.customerQuotes.map((q) => [q.quote, q.senderLabel])).toEqual([
+      ["our plumber has already put the pipes in the wall.", "Emma Clarke"],
+    ]);
+  });
+
+  it("the sheet preview lists where each part of Notes comes from", () => {
+    const sheet = orderPageView(sampleOrder("emma")).sheet;
+    if (sheet?.kind !== "row") throw new Error("expected a row");
+    expect(sheet.noteSources).toEqual([
+      {
+        text: "Tap pipework already in wall",
+        sources: ["“our plumber has already put the pipes in the wall.” (Emma Clarke, Tue 17 Nov 2026, 20:05)"],
+      },
+    ]);
+  });
+
+  it("Sophie's 'Taps x2' comes from her taps quote", () => {
+    const at = "2026-12-11T14:05:00Z";
+    const sheet = orderPageView(
+      sampleOrder("sophie", [
+        { field: "widthMm", value: 1300, approvedBy: "Priya", approvedAt: at },
+        { field: "stoneTop", value: "Arabescato Marble", approvedBy: "Priya", approvedAt: at },
+      ]),
+    ).sheet;
+    if (sheet?.kind !== "row") throw new Error("expected a row");
+    expect(sheet.noteSources[0]).toEqual({
+      text: "Taps x2",
+      sources: [expect.stringMatching(/^“Taps: Deck Mixer, Brushed Brass x2\.” \(Sophie Turner, /)],
+    });
+  });
+});
