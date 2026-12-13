@@ -20,7 +20,7 @@ there's no sign-in.
 
 ## Try the live demo
 
-**[Live demo](LINK-TO-BE-ADDED)**
+**[Live demo](https://hm-order-desk-zl5p.vercel.app/)**
 
 Start on the order board, open an order, and click any field to see the customer's words it came
 from. Approve Sophie's two changes to see her order become Ready to quote. On the demo, "Write to
