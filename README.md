@@ -50,12 +50,16 @@ only ever use these saved replies: opening a page never calls Claude.
 1. In Google Cloud, create a service account, turn on the Google Sheets API, and create a JSON key.
    Save the key file **outside this project folder** (the app refuses one inside it).
 2. Share the team's sheet with the service account's email address as an **Editor**.
-3. In `.env.local`: `GOOGLE_SHEET_ID` (from the sheet's address), `GOOGLE_SHEET_TAB` (default
-   "Orders") and `GOOGLE_APPLICATION_CREDENTIALS` (full path to the key file). Restart `npm run dev`.
+3. In `.env.local`: `SHEET_WRITE_ENABLED=true` (adding rows is off without it),
+   `GOOGLE_SHEET_ID` (from the sheet's address), `GOOGLE_SHEET_TAB` (default "Orders") and
+   `GOOGLE_APPLICATION_CREDENTIALS` (full path to the key file). Restart `npm run dev`.
 
 The app only checks these are set and that the key file exists; it never opens, logs or shows the
 key. Before adding a row, the server:
 
+- refuses requests that don't come from the Order Desk's own page (the browser's `Origin` must
+  match, the body must be JSON and under 64 KB), so another website can't make your browser add
+  a row while the app is running;
 - rebuilds the order from its conversation, Claude's answer and the approvals, and refuses if the
   row isn't exactly the preview the person confirmed;
 - refuses if the tab's header row isn't exactly the team's 20 columns;
@@ -67,8 +71,8 @@ key. Before adding a row, the server:
 Automated tests never touch a real sheet: unit tests use a fake sheet, and the browser checks run
 their own server with these settings blank and stop if it reports the sheet as set up.
 
-**Don't set these on the public demo:** anyone with the link could add rows. Left unset, the demo
-only offers the CSV download.
+**Don't set these on the public demo:** there's no sign-in, so anyone with the link could add rows.
+Left unset (or with `SHEET_WRITE_ENABLED` not `true`), the demo only offers the CSV download.
 
 ## Known limits
 

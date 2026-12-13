@@ -107,8 +107,10 @@ will trust and actually use." Every design decision should serve that.
 
 - `ANTHROPIC_API_KEY`: server only, never in code or commits
 - `ANTHROPIC_MODEL`: Claude model for extraction; defaults to `claude-opus-5-5` (`src/lib/config.ts`)
-- `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_TAB` (default "Orders"), `GOOGLE_APPLICATION_CREDENTIALS` (path to
-  the service-account key file, outside the project): the Google Sheet (`src/lib/sheet/config.ts`).
+- `SHEET_WRITE_ENABLED` (must be `true` to add rows), `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_TAB` (default
+  "Orders"), `GOOGLE_APPLICATION_CREDENTIALS` (path to the service-account key file, outside the
+  project): the Google Sheet (`src/lib/sheet/config.ts`). POST /api/sheet only accepts same-origin
+  JSON (`src/lib/sheet/request-guard.ts`).
   Never read or print the key file; only check the settings are set and the file exists.
   Unit tests use a fake sheet client; `google-auth-library` is stubbed in `vitest.config.mts`
 

@@ -65,7 +65,7 @@ describe("CSV", () => {
 describe("sheetSettings", () => {
   const exists = () => true;
   const project = "/home/hm/order-desk";
-  const full = { GOOGLE_SHEET_ID: "abc", GOOGLE_APPLICATION_CREDENTIALS: "/home/hm/keys/sheet.json" };
+  const full = { SHEET_WRITE_ENABLED: "true", GOOGLE_SHEET_ID: "abc", GOOGLE_APPLICATION_CREDENTIALS: "/home/hm/keys/sheet.json" };
 
   it("is set up with an id and a key file outside the project; tab defaults to Orders", () => {
     expect(sheetSettings(full, exists, project)).toEqual({
@@ -77,10 +77,23 @@ describe("sheetSettings", () => {
     expect(sheetSettings({ ...full, GOOGLE_SHEET_TAB: " 2027 orders " }, exists, project)).toMatchObject({ tab: "2027 orders" });
   });
 
+  it("is off unless SHEET_WRITE_ENABLED is exactly true", () => {
+    for (const value of [undefined, "", "false", "1", "yes", "TRUE"]) {
+      expect(sheetSettings({ ...full, SHEET_WRITE_ENABLED: value }, exists, project), String(value)).toEqual({
+        configured: false,
+        problem: SETTINGS_PROBLEMS.writeOff,
+      });
+    }
+    expect(sheetSettings({ ...full, SHEET_WRITE_ENABLED: " true " }, exists, project).configured).toBe(true);
+  });
+
   it("says which setting is missing (blank counts as missing)", () => {
-    expect(sheetSettings({}, exists, project)).toEqual({ configured: false, problem: SETTINGS_PROBLEMS.noSheetId });
+    expect(sheetSettings({ SHEET_WRITE_ENABLED: "true" }, exists, project)).toEqual({ configured: false, problem: SETTINGS_PROBLEMS.noSheetId });
     expect(sheetSettings({ ...full, GOOGLE_SHEET_ID: "  " }, exists, project)).toEqual({ configured: false, problem: SETTINGS_PROBLEMS.noSheetId });
-    expect(sheetSettings({ GOOGLE_SHEET_ID: "abc" }, exists, project)).toEqual({ configured: false, problem: SETTINGS_PROBLEMS.noCredentials });
+    expect(sheetSettings({ SHEET_WRITE_ENABLED: "true", GOOGLE_SHEET_ID: "abc" }, exists, project)).toEqual({
+      configured: false,
+      problem: SETTINGS_PROBLEMS.noCredentials,
+    });
   });
 
   it("checks the key file exists, without opening it", () => {
@@ -102,7 +115,7 @@ describe("sheetSettings", () => {
   });
 
   it("never puts a setting's value in a message", () => {
-    const secretish = { GOOGLE_SHEET_ID: "SHEET-123", GOOGLE_APPLICATION_CREDENTIALS: "/secret/path.json" };
+    const secretish = { SHEET_WRITE_ENABLED: "true", GOOGLE_SHEET_ID: "SHEET-123", GOOGLE_APPLICATION_CREDENTIALS: "/secret/path.json" };
     const result = sheetSettings(secretish, () => false, project);
     expect(JSON.stringify(result)).not.toMatch(/SHEET-123|secret/);
   });

@@ -26,6 +26,9 @@
 # misc
 .DS_Store
 *.pem
+# Google service-account keys (keep them outside the project anyway)
+*service-account*.json
+*credentials*.json
 
 # debug
 npm-debug.log*

@@ -12,6 +12,6 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts"],
     // No sheet settings in unit tests, whatever .env.local says.
-    env: { GOOGLE_SHEET_ID: "", GOOGLE_SHEET_TAB: "", GOOGLE_APPLICATION_CREDENTIALS: "" },
+    env: { SHEET_WRITE_ENABLED: "", GOOGLE_SHEET_ID: "", GOOGLE_SHEET_TAB: "", GOOGLE_APPLICATION_CREDENTIALS: "" },
   },
 });

@@ -34,6 +34,7 @@ export default defineConfig({
     env: {
       ORDER_DESK_DIST_DIR: ".next-e2e",
       // Set to empty so Next doesn't fill them in from .env.local.
+      SHEET_WRITE_ENABLED: "",
       GOOGLE_SHEET_ID: "",
       GOOGLE_SHEET_TAB: "",
       GOOGLE_APPLICATION_CREDENTIALS: "",

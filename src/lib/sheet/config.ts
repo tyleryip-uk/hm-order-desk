@@ -1,5 +1,6 @@
 /**
  * Google Sheet settings, from .env.local (server only):
+ *   SHEET_WRITE_ENABLED              must be "true" for the Order Desk to add rows at all
  *   GOOGLE_SHEET_ID                  the spreadsheet's id (from its address)
  *   GOOGLE_SHEET_TAB                 the tab to write to (default "Orders")
  *   GOOGLE_APPLICATION_CREDENTIALS   path to the service account's key file, kept outside the project
@@ -24,6 +25,7 @@ export interface SheetStatus {
 }
 
 export const SETTINGS_PROBLEMS = {
+  writeOff: "Adding rows to the sheet is switched off (SHEET_WRITE_ENABLED isn't true).",
   noSheetId: "GOOGLE_SHEET_ID isn't set.",
   noCredentials: "GOOGLE_APPLICATION_CREDENTIALS isn't set.",
   noKeyFile: "GOOGLE_APPLICATION_CREDENTIALS doesn't point to a file that exists.",
@@ -44,6 +46,8 @@ export function sheetSettings(
   fileExists: (path: string) => boolean,
   projectDir: string,
 ): SheetSettings {
+  // Off unless switched on on purpose: a sheet can't be written to by accident (e.g. on a public demo).
+  if (env.SHEET_WRITE_ENABLED?.trim() !== "true") return { configured: false, problem: SETTINGS_PROBLEMS.writeOff };
   const sheetId = env.GOOGLE_SHEET_ID?.trim() ?? "";
   const credentials = env.GOOGLE_APPLICATION_CREDENTIALS?.trim() ?? "";
   if (!sheetId) return { configured: false, problem: SETTINGS_PROBLEMS.noSheetId };

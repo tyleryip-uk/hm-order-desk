@@ -9,6 +9,7 @@ describe("unit tests and the real Google Sheet", () => {
   });
 
   it("no sheet settings are set while tests run", () => {
+    expect(process.env.SHEET_WRITE_ENABLED ?? "").toBe("");
     expect(process.env.GOOGLE_SHEET_ID ?? "").toBe("");
     expect(process.env.GOOGLE_APPLICATION_CREDENTIALS ?? "").toBe("");
   });
