@@ -9,15 +9,20 @@
  * sample orders and the tests both use these recordings.
  */
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { getModel } from "@/lib/config";
 import { requestExtraction } from "@/lib/extract/extract.server";
 import { describeApiError } from "@/lib/extract/api-errors";
 import { readExtractionReply } from "@/lib/extract/read-response";
-import { RECORDED_REPLIES_DIR, replyFile, SAMPLE_ORDERS } from "@/lib/orders/samples";
-import { sampleConversation } from "@/test/samples";
+import { parseConversation } from "@/lib/conversation/parse";
+import { CONVERSATIONS_DIR, RECORDED_REPLIES_DIR, replyFile, SAMPLE_ORDERS, type SampleName } from "@/lib/orders/samples";
+
+function sampleConversation(name: SampleName) {
+  const order = SAMPLE_ORDERS.find((o) => o.short === name)!;
+  return parseConversation(readFileSync(join(process.cwd(), CONVERSATIONS_DIR, order.conversationFile), "utf8"));
+}
 
 const NAMES = SAMPLE_ORDERS.map((o) => o.short);
 const OUT_DIR = join(process.cwd(), RECORDED_REPLIES_DIR);

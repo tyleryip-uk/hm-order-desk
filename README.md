@@ -124,8 +124,16 @@ Left unset (or with `SHEET_WRITE_ENABLED` not `true`), the demo only offers the 
   after the highest in the sheet). A real version would assign IDs in one place on the server.
 - **Updating a row.** If a customer changes an order already in the sheet, the Order Desk adds a
   new row (and warns about the older one); it never edits existing rows.
+- **The duplicate check is simple.** The same order is found by the same customer name and Last
+  updated date (read as a date and time, so a reformatted cell still matches). It won't spot a row
+  where someone changed the name's spelling or the date by hand, a row on another tab, or one added
+  by someone else in the moment between the check and the write. An order with no Last updated
+  date is refused rather than guessed.
 - **The record of rows added is per browser**, like approvals. The server's duplicate check is
   what stops a second row.
+- **Anyone who isn't staff counts as the customer.** The conversation format marks staff messages;
+  every other sender (a partner, a designer, a builder copied in) counts as the customer, and their
+  words can confirm a value. A real version would let staff mark who in a thread may decide.
 - **Write to sheet on Vercel** needs the key from a secret setting rather than a file path.
 
 ## What I'd do next

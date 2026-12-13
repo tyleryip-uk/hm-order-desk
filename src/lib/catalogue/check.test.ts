@@ -2,28 +2,16 @@ import { describe, expect, it } from "vitest";
 import { satisfiesMatchWords } from "@/lib/evidence/support";
 import { loadCatalogue } from "./catalogue";
 import {
-  checkCandidates,
   checkCrossFieldExpectations,
+  checkCrossFieldRules,
   checkDepth,
   checkHeight,
   checkOption,
-  checkProductValues,
   checkWidth,
   findOption,
   optionsFor,
   type ProductValues,
 } from "./check";
-
-const noProblems = {
-  widthMm: [],
-  heightMm: [],
-  depthMm: [],
-  paintColour: [],
-  stoneTop: [],
-  basin: [],
-  taps: [],
-  waste: [],
-};
 
 const emma: ProductValues = {
   widthMm: 1000,
@@ -176,68 +164,37 @@ describe("findOption and checkOption", () => {
   });
 });
 
-describe("checkCandidates", () => {
-  it("accepts candidates that are in the catalogue", () => {
-    expect(checkCandidates("paintColour", ["Lichen Green", "Forest Green"])).toEqual([]);
+describe("checkCrossFieldRules: double basins need at least 1200 mm (Sophie)", () => {
+  const sophie: ProductValues = {
+    widthMm: 1300,
+    heightMm: 550,
+    depthMm: 520,
+    paintColour: "Slate Navy",
+    stoneTop: "Arabescato Marble",
+    basin: "Double Undermount Basins",
+    taps: "Deck Mixer, Brushed Brass",
+    waste: "Click-clack Waste, Brushed Brass",
+  };
+
+  it("passes at the new width of 1300 mm", () => {
+    expect(checkCrossFieldRules(sophie)).toEqual({});
   });
 
-  it("flags candidates that aren't", () => {
-    expect(checkCandidates("paintColour", ["Forest Green", "Racing Green"])).toEqual([
-      "Suggested option \"Racing Green\" isn't a paint colour in our catalogue.",
-    ]);
-  });
-});
-
-describe("checkProductValues", () => {
-  it("Emma's full spec has no problems", () => {
-    expect(checkProductValues(emma)).toEqual(noProblems);
+  it("fails at the earlier width of 1100 mm, flagged on both width and basin", () => {
+    const message = "Double Undermount Basins need a width of at least 1200 mm (this order is 1100 mm).";
+    expect(checkCrossFieldRules({ ...sophie, widthMm: 1100 })).toEqual({ basin: [message], widthMm: [message] });
   });
 
-  it("undecided fields have no catalogue problems", () => {
-    expect(checkProductValues({ ...emma, taps: null, waste: null, widthMm: null })).toEqual(noProblems);
+  it("passes at exactly 1200 mm", () => {
+    expect(checkCrossFieldRules({ ...sophie, widthMm: 1200 })).toEqual({});
   });
 
-  it("reports each value that isn't in the catalogue against its own field", () => {
-    const problems = checkProductValues({ ...emma, heightMm: 520, taps: "gold taps" });
-    expect(problems.heightMm).toHaveLength(1);
-    expect(problems.taps).toEqual(["\"gold taps\" isn't a tap in our catalogue."]);
-    expect(problems.paintColour).toEqual([]);
+  it("doesn't apply to single basins", () => {
+    expect(checkCrossFieldRules({ ...sophie, widthMm: 700, basin: "Round Sit-on Basin" })).toEqual({});
   });
 
-  describe("double basins need at least 1200 mm (Sophie)", () => {
-    const sophie: ProductValues = {
-      widthMm: 1300,
-      heightMm: 550,
-      depthMm: 520,
-      paintColour: "Slate Navy",
-      stoneTop: "Arabescato Marble",
-      basin: "Double Undermount Basins",
-      taps: "Deck Mixer, Brushed Brass",
-      waste: "Click-clack Waste, Brushed Brass",
-    };
-
-    it("passes at the new width of 1300 mm", () => {
-      expect(checkProductValues(sophie)).toEqual(noProblems);
-    });
-
-    it("fails at the earlier width of 1100 mm, flagged on both width and basin", () => {
-      const problems = checkProductValues({ ...sophie, widthMm: 1100 });
-      const message = "Double Undermount Basins need a width of at least 1200 mm (this order is 1100 mm).";
-      expect(problems.basin).toEqual([message]);
-      expect(problems.widthMm).toEqual([message]);
-    });
-
-    it("passes at exactly 1200 mm", () => {
-      expect(checkProductValues({ ...sophie, widthMm: 1200 })).toEqual(noProblems);
-    });
-
-    it("doesn't apply to single basins", () => {
-      expect(checkProductValues({ ...sophie, widthMm: 700, basin: "Round Sit-on Basin" })).toEqual(noProblems);
-    });
-
-    it("isn't checked while the width is undecided", () => {
-      expect(checkProductValues({ ...sophie, widthMm: null })).toEqual(noProblems);
-    });
+  it("isn't checked while the width is undecided", () => {
+    expect(checkCrossFieldRules({ ...sophie, widthMm: null })).toEqual({});
   });
 });
 

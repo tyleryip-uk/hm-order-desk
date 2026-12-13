@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { loadSampleOrder, loadSampleOrderFilesById, sampleOrderIds } from "@/lib/orders/load";
+import { loadSampleCustomer, loadSampleOrderFilesById, sampleOrderIds } from "@/lib/orders/load";
 import { OrderView } from "./order-view";
 
 type Props = { params: Promise<{ id: string }> };
@@ -13,8 +13,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const order = loadSampleOrder(id);
-  return { title: `${order?.conversation.customer ?? "Order"} · Order Desk` };
+  return { title: `${loadSampleCustomer(id) ?? "Order"} · Order Desk` };
 }
 
 /**

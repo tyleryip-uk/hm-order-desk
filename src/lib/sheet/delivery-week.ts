@@ -6,7 +6,9 @@
  *   - one date only: wording with more than one date ("between 11 and 18 Jan") isn't converted;
  *   - numbers are read the UK way (18/1 is 18 January);
  *   - a missing year is the next 18 January on or after the date of the customer's message,
- *     and is marked as assumed so staff confirm it;
+ *     and staff must confirm it;
+ *   - a year the customer gave is used, but staff must confirm it if the date is before their
+ *     message or more than 2 years after it (likely a typo);
  *   - a date that isn't a Monday is kept as given, with a warning.
  * If no single date can be read, the result says why and the sheet cell stays blank.
  */
@@ -56,18 +58,31 @@ export type DeliveryWeek =
       /** "w/c 18 Jan 2027" */
       text: string;
       year: number;
-      /** True if the customer didn't give the year (staff must confirm it). */
+      /** True if the customer didn't give the year. */
       assumedYear: boolean;
+      /** Why staff must confirm the year before it goes in the sheet, or null if they needn't. */
+      yearCheck: string | null;
       warnings: string[];
     }
   | { ok: false; problem: string };
 
 export const DELIVERY_WEEK_PROBLEMS = {
   noDate: "No date could be read from the customer's words, so Delivery week is left blank.",
-  severalDates: "The customer's words have more than one date, so Delivery week is left blank.",
+  severalDates: "The customer's words have other numbers as well as the date (perhaps a second date), so Delivery week is left blank.",
   badDate: "That date doesn't exist, so Delivery week is left blank.",
   noYear: "The customer didn't give a year and the message date is unknown, so Delivery week is left blank.",
 } as const;
+
+export const YEAR_CHECKS = {
+  assumed: "the customer didn't say the year",
+  past: "this date is before the customer's message",
+  farAhead: "this date is more than 2 years after the customer's message",
+} as const;
+
+const MAX_YEARS_AHEAD = 2;
+
+/** Shown (by the page and by the server) when a year to confirm hasn't been ticked. */
+export const CONFIRM_YEAR_FIRST = "Please confirm the delivery year first.";
 
 function utcDate(year: number, month: number, day: number): Date | null {
   const d = new Date(Date.UTC(year, month - 1, day));
@@ -115,24 +130,34 @@ export function deliveryWeek(wording: string, messageTime: string | null): Deliv
   const found = readSingleDate(wording);
   if (!found.ok) return found;
 
+  const ref = /^(\d{4})-(\d{2})-(\d{2})/.exec(messageTime ?? "");
+  const written = ref ? utcDate(Number(ref[1]), Number(ref[2]), Number(ref[3])) : null;
+
   let year: number;
   let assumedYear = false;
   if (found.year !== null) {
     year = found.year;
   } else {
-    const ref = /^(\d{4})-(\d{2})-(\d{2})/.exec(messageTime ?? "");
-    if (!ref) return { ok: false, problem: DELIVERY_WEEK_PROBLEMS.noYear };
-    const [refYear, refMonth, refDay] = [Number(ref[1]), Number(ref[2]), Number(ref[3])];
-    const sameYearIsLater = found.month > refMonth || (found.month === refMonth && found.day >= refDay);
-    year = sameYearIsLater ? refYear : refYear + 1;
+    if (!written) return { ok: false, problem: DELIVERY_WEEK_PROBLEMS.noYear };
+    const refYear = written.getUTCFullYear();
+    const sameYear = utcDate(refYear, found.month, found.day);
+    year = sameYear && sameYear >= written ? refYear : refYear + 1;
     assumedYear = true;
   }
 
   const date = utcDate(year, found.month, found.day);
   if (!date) return { ok: false, problem: DELIVERY_WEEK_PROBLEMS.badDate };
 
+  let yearCheck: string | null = assumedYear ? YEAR_CHECKS.assumed : null;
+  if (!assumedYear && written) {
+    const limit = new Date(written);
+    limit.setUTCFullYear(limit.getUTCFullYear() + MAX_YEARS_AHEAD);
+    if (date < written) yearCheck = YEAR_CHECKS.past;
+    else if (date > limit) yearCheck = YEAR_CHECKS.farAhead;
+  }
+
   const label = `${found.day} ${MONTHS[found.month - 1]} ${year}`;
   const weekday = WEEKDAYS[date.getUTCDay()];
   const warnings = weekday === "Monday" ? [] : [`${label} is a ${weekday}, not a Monday. Check which week the customer means.`];
-  return { ok: true, text: `w/c ${label}`, year, assumedYear, warnings };
+  return { ok: true, text: `w/c ${label}`, year, assumedYear, yearCheck, warnings };
 }

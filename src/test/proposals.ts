@@ -1,6 +1,6 @@
 /**
  * Hand-written proposals for the four sample conversations, written as the model should
- * return them. These are the expected answers for the Claude extraction (step 6).
+ * return them. These are the expected answers for the Claude extraction.
  * Every quote is copied exactly from data/conversations.
  */
 

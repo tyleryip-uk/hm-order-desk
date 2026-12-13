@@ -15,7 +15,7 @@ import { loadSampleOrderFilesById } from "@/lib/orders/load";
 import type { SheetStatus } from "@/lib/sheet/config";
 import { currentSheetSettings, googleSheetClient } from "@/lib/sheet/google.server";
 import { checkSheetRequest, GUARD_PROBLEMS, MAX_BODY_BYTES } from "@/lib/sheet/request-guard";
-import { handleSheetRequest, sheetRequestSchema, WRITE_PROBLEMS, type SheetResponse } from "@/lib/sheet/write";
+import { handleSheetRequest, replyStatus, sheetRequestSchema, type SheetResponse, WRITE_PROBLEMS } from "@/lib/sheet/write";
 import type { LogEntry } from "@/lib/approvals/log";
 
 export async function GET() {
@@ -49,5 +49,5 @@ export async function POST(request: Request) {
 
   const req = { ...parsed.data, log: parsed.data.log as LogEntry[] };
   const result = await handleSheetRequest(req, loadSampleOrderFilesById(req.orderId), googleSheetClient(settings), new Date());
-  return reply(result, result.ok ? 200 : 409);
+  return reply(result, replyStatus(result));
 }

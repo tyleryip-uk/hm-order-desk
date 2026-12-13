@@ -12,6 +12,7 @@ import { formatApprovalTime } from "@/lib/spec/labels";
 import type { SheetView } from "@/lib/orders/view";
 import type { SheetStatus } from "@/lib/sheet/config";
 import { csvFileName, sheetRowCsv } from "@/lib/sheet/csv";
+import { CONFIRM_YEAR_FIRST } from "@/lib/sheet/delivery-week";
 import type { SheetResponse } from "@/lib/sheet/write";
 import { currentLog, recordSheetWrite, useSheetWrites } from "../../saved-approvals";
 
@@ -39,7 +40,6 @@ export const SHEET_TEXT = {
   heading: "Write to sheet",
   notSetUp: "The Google Sheet isn't set up here, so you can download this row as a CSV file and add it to the sheet yourself. Order ID is left blank: give it the next number in the sheet.",
   cantCheckSetup: "Couldn't check whether the Google Sheet is set up.",
-  confirmYear: "Please confirm the delivery year first.",
   needName: "Please enter your name first, so the sheet record shows who added it.",
   unreadableReply: "The Order Desk didn't get a proper answer. Nothing may have been added: check the sheet before trying again.",
 } as const;
@@ -123,7 +123,7 @@ function Preview({
     setCheck(checkState(result));
   };
 
-  const yearMissing = sheet.assumedYear !== null && !yearConfirmed;
+  const yearMissing = sheet.yearToConfirm !== null && !yearConfirmed;
 
   const add = async () => {
     if (staffName.trim() === "") {
@@ -132,7 +132,7 @@ function Preview({
       return;
     }
     if (yearMissing) {
-      setMessage(SHEET_TEXT.confirmYear);
+      setMessage(CONFIRM_YEAR_FIRST);
       return;
     }
     setWriting(true);
@@ -154,7 +154,7 @@ function Preview({
 
   const download = () => {
     if (yearMissing) {
-      setMessage(SHEET_TEXT.confirmYear);
+      setMessage(CONFIRM_YEAR_FIRST);
       return;
     }
     // The byte order mark lets Excel read the £ sign correctly.
@@ -199,7 +199,7 @@ function Preview({
             <tr key={c.name}>
               <th scope="row">{c.name}</th>
               <td>
-                <CellValue name={c.name} value={c.value} assumedYear={sheet.assumedYear} check={check} />
+                <CellValue name={c.name} value={c.value} yearToConfirm={sheet.yearToConfirm} check={check} />
                 {c.name === "Notes" && sheet.noteSources.length > 0 && (
                   <ul className="note-quotes">
                     {sheet.noteSources.map((n) => (
@@ -223,10 +223,10 @@ function Preview({
         </ul>
       )}
 
-      {sheet.assumedYear !== null && (
+      {sheet.yearToConfirm !== null && (
         <label className="choice confirm-year">
           <input type="checkbox" checked={yearConfirmed} onChange={(e) => setYearConfirmed(e.target.checked)} /> The delivery year{" "}
-          {sheet.assumedYear} is right (the customer didn&apos;t say the year)
+          {sheet.yearToConfirm.year} is right ({sheet.yearToConfirm.reason})
         </label>
       )}
 
@@ -270,8 +270,18 @@ function Preview({
   );
 }
 
-/** One preview cell: "(blank)" for empty, the Order ID it will get, and the assumed year marked. */
-function CellValue({ name, value, assumedYear, check }: { name: string; value: string; assumedYear: number | null; check: Check }) {
+/** One preview cell: "(blank)" for empty, the Order ID it will get, and a year to confirm marked. */
+function CellValue({
+  name,
+  value,
+  yearToConfirm,
+  check,
+}: {
+  name: string;
+  value: string;
+  yearToConfirm: { year: number; reason: string } | null;
+  check: Check;
+}) {
   if (name === "Order ID") {
     if (check.state === "already") return <span>{check.sheetOrderId ?? "(blank in the sheet)"} <span className="secondary">(already in the sheet)</span></span>;
     if (check.state === "done") return <span>{check.sheetOrderId} <span className="secondary">(next number in the sheet, confirmed when added)</span></span>;
@@ -279,12 +289,11 @@ function CellValue({ name, value, assumedYear, check }: { name: string; value: s
     return <span className="not-given">(blank: given when added to the sheet)</span>;
   }
   if (value === "") return <span className="not-given">(blank)</span>;
-  if (name === "Delivery week" && assumedYear !== null && value.endsWith(` ${assumedYear}`)) {
+  if (name === "Delivery week" && yearToConfirm !== null && value.endsWith(` ${yearToConfirm.year}`)) {
     return (
       <span>
-        {value.slice(0, -String(assumedYear).length)}
-        <mark className="assumed-year">{assumedYear}</mark>{" "}
-        <span className="secondary">(year assumed: the customer didn&apos;t say)</span>
+        {value.slice(0, -String(yearToConfirm.year).length)}
+        <mark className="assumed-year">{yearToConfirm.year}</mark> <span className="secondary">(please check: {yearToConfirm.reason})</span>
       </span>
     );
   }

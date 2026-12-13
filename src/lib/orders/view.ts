@@ -142,8 +142,8 @@ export type SheetView =
       /** Exactly what will be written, in column order (Order ID blank until it's written). */
       cells: string[];
       columns: { name: string; value: string }[];
-      /** The delivery year the customer didn't give: staff must confirm it. */
-      assumedYear: number | null;
+      /** The delivery year staff must confirm, and why (e.g. the customer didn't say it). */
+      yearToConfirm: { year: number; reason: string } | null;
       warnings: string[];
       /** Each part of the Notes cell with where it comes from, shown beside it in the preview. */
       noteSources: { text: string; sources: string[] }[];
@@ -390,7 +390,7 @@ export function sheetView(order: Order): SheetView {
     kind: "row",
     cells: row.cells,
     columns: SHEET_COLUMNS.map((name, i) => ({ name, value: row.cells[i] })),
-    assumedYear: row.assumedYear,
+    yearToConfirm: row.yearToConfirm,
     warnings: row.warnings,
     noteSources: order.result.ok ? noteSources(order) : [],
   };

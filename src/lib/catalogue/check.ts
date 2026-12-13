@@ -79,13 +79,6 @@ export function checkOption(field: OptionField, value: string, cat: Catalogue = 
   };
 }
 
-/** Returns a problem for each suggested candidate that isn't in the catalogue. */
-export function checkCandidates(field: OptionField, candidates: string[], cat: Catalogue = defaultCatalogue): string[] {
-  return candidates
-    .filter((c) => !findOption(field, c, cat))
-    .map((c) => `Suggested option "${c}" isn't a ${OPTION_WORDS[field]} in our catalogue.`);
-}
-
 export function checkWidth(mm: number, cat: Catalogue = defaultCatalogue): CheckResult {
   const { min, max, step } = cat.sizes.width_mm;
   if (!Number.isFinite(mm)) return { ok: false, problem: "Width isn't a number.", candidates: [] };
@@ -139,48 +132,6 @@ export interface ProductValues {
   waste: string | null;
   /** How many taps. Missing or null means 1. */
   tapsQuantity?: number | null;
-}
-
-/**
- * Checks every product value against the catalogue, plus rules that involve more than
- * one field (e.g. double basins need a minimum width). Returns the problems for each
- * field; an empty list means the field passed. Undecided (null) fields have no problems
- * here: whether something is missing is decided by the status logic.
- */
-export function checkProductValues(
-  values: ProductValues,
-  cat: Catalogue = defaultCatalogue,
-): Record<ProductField, string[]> {
-  const problems: Record<ProductField, string[]> = {
-    widthMm: [],
-    heightMm: [],
-    depthMm: [],
-    paintColour: [],
-    stoneTop: [],
-    basin: [],
-    taps: [],
-    waste: [],
-  };
-  const add = (field: ProductField, result: CheckResult) => {
-    if (!result.ok) problems[field].push(result.problem);
-  };
-
-  if (values.widthMm !== null) add("widthMm", checkWidth(values.widthMm, cat));
-  if (values.heightMm !== null) add("heightMm", checkHeight(values.heightMm, cat));
-  if (values.depthMm !== null) add("depthMm", checkDepth(values.depthMm, cat));
-
-  const optionFields = ["paintColour", "stoneTop", "basin", "taps", "waste"] as const;
-  for (const field of optionFields) {
-    const value = values[field];
-    if (value !== null) add(field, checkOption(field, value, cat));
-  }
-
-  const rules = checkCrossFieldRules(values, cat);
-  for (const field of Object.keys(rules) as ProductField[]) {
-    problems[field].push(...(rules[field] ?? []));
-  }
-
-  return problems;
 }
 
 /** Rules that involve more than one field. Returns problems only for the fields involved. */

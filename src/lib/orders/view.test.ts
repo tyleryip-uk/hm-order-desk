@@ -273,7 +273,7 @@ describe("orderPageView: sheet row", () => {
     expect(sheet.columns[0]).toEqual({ name: "Order ID", value: "" });
     expect(sheet.columns[1]).toEqual({ name: "Customer", value: "Emma Clarke" });
     expect(sheet.columns.map((c) => c.value)).toEqual(sheet.cells);
-    expect(sheet.assumedYear).toBeNull();
+    expect(sheet.yearToConfirm).toBeNull();
   });
 
   it("orders that aren't ready say so", () => {

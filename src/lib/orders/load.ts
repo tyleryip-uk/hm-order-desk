@@ -8,7 +8,8 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildOrder, type Order, type OrderFiles } from "./order";
+import { parseConversation } from "@/lib/conversation/parse";
+import type { OrderFiles } from "./order";
 import { replyFile, SAMPLE_ORDERS, type SampleOrder } from "./samples";
 
 // The folders are written out in full (data/conversations, data/recorded-replies, as in
@@ -37,11 +38,6 @@ function files(sample: SampleOrder): OrderFiles {
   };
 }
 
-function load(sample: SampleOrder): Order {
-  const f = files(sample);
-  return buildOrder(f.id, f.conversationText, f.replyText);
-}
-
 export function loadSampleOrderFiles(): OrderFiles[] {
   return SAMPLE_ORDERS.map(files);
 }
@@ -52,14 +48,16 @@ export function loadSampleOrderFilesById(id: string): OrderFiles | null {
   return sample ? files(sample) : null;
 }
 
-export function loadSampleOrders(): Order[] {
-  return SAMPLE_ORDERS.map(load);
-}
-
-/** The order with this id, or null if there isn't one. */
-export function loadSampleOrder(id: string): Order | null {
+/** Just the customer's name, for the page title (reads the conversation only, not the whole order). */
+export function loadSampleCustomer(id: string): string | null {
   const sample = SAMPLE_ORDERS.find((o) => o.id === id);
-  return sample ? load(sample) : null;
+  const text = sample ? readConversation(sample.conversationFile) : null;
+  if (text === null) return null;
+  try {
+    return parseConversation(text).customer;
+  } catch {
+    return null;
+  }
 }
 
 export function sampleOrderIds(): string[] {

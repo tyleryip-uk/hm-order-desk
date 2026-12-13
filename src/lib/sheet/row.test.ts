@@ -27,7 +27,7 @@ const cell = (row: ReturnType<typeof sheetRow>, column: SheetColumn) => (row.ok 
 
 describe("sheetRow", () => {
   it("Emma: every column in the sheet's order, Order ID and staff columns blank", () => {
-    expect(sheetRow(sampleOrder("emma"))).toEqual({ ok: true, cells: EMMA_ROW, assumedYear: null, warnings: [] });
+    expect(sheetRow(sampleOrder("emma"))).toEqual({ ok: true, cells: EMMA_ROW, yearToConfirm: null, warnings: [] });
     expect(EMMA_ROW).toHaveLength(SHEET_COLUMNS.length);
   });
 
@@ -62,7 +62,7 @@ describe("sheetRow", () => {
       spec.details.partner = { ...emptyField(), value: "Hart Interiors", status: "confirmed", evidence: [customerQuote("2026-11-25T21:14")] };
     });
     const row = sheetRow(order);
-    expect(row).toMatchObject({ ok: true, assumedYear: 2027, warnings: [] });
+    expect(row).toMatchObject({ ok: true, yearToConfirm: { year: 2027, reason: "the customer didn't say the year" }, warnings: [] });
     expect(cell(row, "Delivery week")).toBe("w/c 18 Jan 2027");
     expect(cell(row, "Delivery address (town)")).toBe("Leeds");
     expect(cell(row, "Partner")).toBe("Hart Interiors");
@@ -80,7 +80,7 @@ describe("sheetRow", () => {
     });
     const row = sheetRow(order);
     expect(cell(row, "Delivery week")).toBe("w/c 18 Jan 2027");
-    expect(row.ok && row.assumedYear).toBeNull();
+    expect(row.ok && row.yearToConfirm).toBeNull();
   });
 
   it("leaves Delivery week blank, with a warning, when no date can be read", () => {
@@ -89,7 +89,7 @@ describe("sheetRow", () => {
     });
     const row = sheetRow(order);
     expect(cell(row, "Delivery week")).toBe("");
-    expect(row.ok && row.assumedYear).toBeNull();
+    expect(row.ok && row.yearToConfirm).toBeNull();
     expect(row.ok && row.warnings[0]).toMatch(/^Delivery week: “early spring”\. No date could be read/);
   });
 
@@ -107,6 +107,22 @@ describe("formatLastUpdated", () => {
     expect(formatLastUpdated("2026-11-17T20:05")).toBe("17/11/2026 20:05");
     expect(formatLastUpdated("2026-11-17T20:05:31")).toBe("17/11/2026 20:05");
     expect(formatLastUpdated(null)).toBe("");
+  });
+});
+
+describe("sheetRow: a delivery year that looks wrong", () => {
+  it("the customer wrote a year before their message: staff must confirm it, and see why", () => {
+    const order = emmaWith((spec) => {
+      spec.details.deliveryWeek = {
+        ...emptyField(),
+        value: "the week of 18 January 2026",
+        status: "confirmed",
+        evidence: [customerQuote("2026-11-26T19:22", "the week of 18 January 2026 please")],
+      };
+    });
+    const row = sheetRow(order);
+    expect(cell(row, "Delivery week")).toBe("w/c 18 Jan 2026");
+    expect(row.ok && row.yearToConfirm).toEqual({ year: 2026, reason: "this date is before the customer's message" });
   });
 });
 

@@ -7,8 +7,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SHEET_COLUMNS } from "./columns";
 import { SHEET_ERRORS } from "./errors";
-import { ROW_PROBLEMS, sheetRow } from "./row";
-import { handleSheetRequest, headerProblem, sheetRequestSchema, WRITE_PROBLEMS, type SheetRequest } from "./write";
+import { lastUpdatedTime, ROW_PROBLEMS, sheetRow } from "./row";
+import { findSameOrder, handleSheetRequest, replyStatus, headerProblem, sheetRequestSchema, WRITE_PROBLEMS, type SheetRequest } from "./write";
 
 const NOW = new Date("2026-12-13T10:05:00Z");
 
@@ -149,12 +149,24 @@ describe("handleSheetRequest", () => {
     expect(await handleSheetRequest(emma(), filesFor("emma"), reading.client, NOW)).toEqual({
       ok: false,
       problem: `${SHEET_ERRORS.notShared} ${SHEET_ERRORS.nothingWritten}`,
+      sheetFailed: true,
     });
     const adding = fakeSheet(undefined, { append: new Error("socket hang up") });
     expect(await handleSheetRequest(emma(), filesFor("emma"), adding.client, NOW)).toEqual({
       ok: false,
       problem: `${SHEET_ERRORS.unreachable} ${SHEET_ERRORS.maybeWritten}`,
+      sheetFailed: true,
     });
+  });
+});
+
+describe("replyStatus", () => {
+  it("tells apart an unknown order, a Google failure and the Order Desk's own refusals", () => {
+    expect(replyStatus({ ok: true, mode: "check", sheetOrderId: "HM-2026-0001", sameCustomer: [] })).toBe(200);
+    expect(replyStatus({ ok: false, problem: WRITE_PROBLEMS.noOrder })).toBe(404);
+    expect(replyStatus({ ok: false, problem: SHEET_ERRORS.unreachable, sheetFailed: true })).toBe(502);
+    expect(replyStatus({ ok: false, problem: WRITE_PROBLEMS.changed })).toBe(409);
+    expect(replyStatus({ ok: false, problem: "already", alreadyInSheet: { sheetOrderId: null } })).toBe(409);
   });
 });
 
@@ -187,6 +199,43 @@ describe("handleSheetRequest: assumed delivery year", () => {
     const result = await handleSheetRequest(emma({ preview, yearConfirmed: true }), emmaWithWeek(), sheet.client, NOW);
     expect(result.ok).toBe(true);
     expect(sheet.appended[0][16]).toBe("w/c 18 Jan 2027");
+  });
+});
+
+describe("findSameOrder", () => {
+  const body = [sheetLine("HM-2026-0007", "Emma Clarke", "17/11/2026 20:05")];
+
+  it("matches the same customer and Last updated, compared as times", () => {
+    expect(findSameOrder(body, "Emma Clarke", "17/11/2026 20:05").kind).toBe("found");
+    // Reformatted in the sheet: still the same time.
+    for (const cell of ["2026-11-17 20:05:00", "17/11/2026 20:05:00", " 17/11/2026 20:05 "]) {
+      expect(findSameOrder([sheetLine("", "Emma Clarke", cell)], "Emma Clarke", "17/11/2026 20:05").kind, cell).toBe("found");
+    }
+  });
+
+  it("a different time or customer isn't the same order", () => {
+    expect(findSameOrder(body, "Emma Clarke", "17/11/2026 20:06").kind).toBe("none");
+    expect(findSameOrder(body, "Raj Patel", "17/11/2026 20:05").kind).toBe("none");
+    // A sheet row with a blank or unreadable Last updated never matches.
+    expect(findSameOrder([sheetLine("", "Emma Clarke", "")], "Emma Clarke", "17/11/2026 20:05").kind).toBe("none");
+    expect(findSameOrder([sheetLine("", "Emma Clarke", "last Tuesday")], "Emma Clarke", "17/11/2026 20:05").kind).toBe("none");
+  });
+
+  it("refuses to guess when this order has no Last updated", () => {
+    expect(findSameOrder([sheetLine("", "Emma Clarke", "")], "Emma Clarke", "")).toEqual({ kind: "no-date" });
+  });
+});
+
+describe("lastUpdatedTime", () => {
+  it.each([
+    ["17/11/2026 20:05", "2026-11-17 20:05"],
+    ["7/1/2027 9:05", "2027-01-07 09:05"],
+    ["2026-11-17 20:05:59", "2026-11-17 20:05"],
+    ["2026-11-17T20:05", "2026-11-17 20:05"],
+    ["", null],
+    ["17 Nov 2026", null],
+  ])("%j → %j", (cell, time) => {
+    expect(lastUpdatedTime(cell)).toBe(time);
   });
 });
 

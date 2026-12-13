@@ -6,9 +6,10 @@
  * person saw. The order is rebuilt here with the same checks, and the row is written only if:
  *   1. the order is Ready to quote;
  *   2. the rebuilt row is exactly the preview the person confirmed;
- *   3. an assumed delivery year was confirmed;
+ *   3. a delivery year to confirm (not given, or looks wrong) was confirmed;
  *   4. the sheet's header row is exactly the team's columns;
- *   5. the sheet has no row for this customer with the same Last updated (already written).
+ *   5. the sheet has no row for this customer with the same Last updated, compared as times
+ *      (already written). An order with no Last updated is refused rather than guessed.
  * The Order ID is the next number after the highest in the sheet.
  *
  * mode "check" does steps 1 to 5 and says which Order ID it would use, without writing.
@@ -19,9 +20,10 @@ import { activeApprovals, type LogEntry } from "@/lib/approvals/log";
 import { entrySchema } from "@/lib/approvals/store";
 import { buildOrderFromFiles, type OrderFiles } from "@/lib/orders/order";
 import { columnIndex, columnLetter, SHEET_COLUMNS } from "./columns";
+import { CONFIRM_YEAR_FIRST } from "./delivery-week";
 import { describeSheetError } from "./errors";
 import { nextOrderId, ukYear } from "./order-id";
-import { sheetRow } from "./row";
+import { lastUpdatedTime, sheetRow } from "./row";
 
 /** What the server needs from Google. Rows are the tab's cells as text, header row first. */
 export interface SheetClient {
@@ -53,13 +55,25 @@ export type SheetResponse =
       problem: string;
       /** Set when the refusal is because this order is already in the sheet (Order ID null if that row has none). */
       alreadyInSheet?: { sheetOrderId: string | null };
+      /** Set when Google Sheets itself failed (not a refusal by the Order Desk). */
+      sheetFailed?: true;
     };
+
+/** The HTTP status for a reply: 404 unknown order, 502 Google failed, 409 any other refusal. */
+export function replyStatus(response: SheetResponse): number {
+  if (response.ok) return 200;
+  if (response.problem === WRITE_PROBLEMS.noOrder) return 404;
+  if (response.sheetFailed) return 502;
+  return 409;
+}
 
 export const WRITE_PROBLEMS = {
   badRequest: "The request couldn't be read. Reload the page and try again.",
   noOrder: "That order wasn't found.",
   changed: "The order has changed since you checked the preview. Please check the new preview before adding it.",
-  confirmYear: "Please confirm the delivery year first.",
+  confirmYear: CONFIRM_YEAR_FIRST,
+  noLastUpdated:
+    "This order has no Last updated date, so the Order Desk can't check whether it's already in the sheet. Nothing was added: download the CSV and check the sheet by hand.",
   emptySheet: "The sheet's tab is empty. It needs the team's header row first (see data/google-sheet-columns.md).",
 } as const;
 
@@ -77,6 +91,23 @@ export function headerProblem(header: string[] | undefined): string | null {
   return null;
 }
 
+const at = (r: string[], column: (typeof SHEET_COLUMNS)[number]) => (r[columnIndex(column)] ?? "").trim();
+
+/**
+ * Finds a sheet row for the same order: the same customer and the same Last updated, compared as
+ * times (so a reformatted date still matches). Refuses to guess when this order has no date.
+ */
+export function findSameOrder(
+  body: string[][],
+  customer: string,
+  lastUpdated: string,
+): { kind: "found"; row: string[] } | { kind: "none" } | { kind: "no-date" } {
+  const time = lastUpdatedTime(lastUpdated);
+  if (time === null) return { kind: "no-date" };
+  const row = body.find((r) => at(r, "Customer") === customer.trim() && lastUpdatedTime(at(r, "Last updated")) === time);
+  return row ? { kind: "found", row } : { kind: "none" };
+}
+
 export async function handleSheetRequest(
   request: SheetRequest,
   files: OrderFiles | null,
@@ -88,23 +119,23 @@ export async function handleSheetRequest(
   const row = sheetRow(buildOrderFromFiles(files, activeApprovals(request.log)));
   if (!row.ok) return { ok: false, problem: row.problem };
   if (row.cells.some((cell, i) => cell !== request.preview[i])) return { ok: false, problem: WRITE_PROBLEMS.changed };
-  if (row.assumedYear !== null && !request.yearConfirmed) return { ok: false, problem: WRITE_PROBLEMS.confirmYear };
+  if (row.yearToConfirm !== null && !request.yearConfirmed) return { ok: false, problem: WRITE_PROBLEMS.confirmYear };
 
   let rows: string[][];
   try {
     rows = await client.readRows();
   } catch (error) {
-    return { ok: false, problem: describeSheetError(error, false) };
+    return { ok: false, problem: describeSheetError(error, false), sheetFailed: true };
   }
   const problem = headerProblem(rows[0]);
   if (problem) return { ok: false, problem };
 
-  const at = (r: string[], column: (typeof SHEET_COLUMNS)[number]) => (r[columnIndex(column)] ?? "").trim();
   const customer = row.cells[columnIndex("Customer")];
-  const updated = row.cells[columnIndex("Last updated")];
   const body = rows.slice(1);
-  const already = body.find((r) => at(r, "Customer") === customer && at(r, "Last updated") === updated);
-  if (already) {
+  const duplicate = findSameOrder(body, customer, row.cells[columnIndex("Last updated")]);
+  if (duplicate.kind === "no-date") return { ok: false, problem: WRITE_PROBLEMS.noLastUpdated };
+  if (duplicate.kind === "found") {
+    const already = duplicate.row;
     const id = at(already, "Order ID");
     return {
       ok: false,
@@ -122,7 +153,7 @@ export async function handleSheetRequest(
   try {
     await client.appendRow(cells);
   } catch (error) {
-    return { ok: false, problem: describeSheetError(error, true) };
+    return { ok: false, problem: describeSheetError(error, true), sheetFailed: true };
   }
   return { ok: true, mode: "write", sheetOrderId, sameCustomer };
 }

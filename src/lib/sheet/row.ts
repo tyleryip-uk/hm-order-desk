@@ -31,7 +31,8 @@ export interface SheetRow {
   /** One value per column, in SHEET_COLUMNS order. Order ID is "" until the row is written. */
   cells: string[];
   /** Set when the delivery week's year wasn't given by the customer: staff must confirm it. */
-  assumedYear: number | null;
+  /** The delivery year staff must confirm, and why (e.g. the customer didn't say it). */
+  yearToConfirm: { year: number; reason: string } | null;
   /** Things staff should know before writing (e.g. a delivery week left blank). */
   warnings: string[];
 }
@@ -50,6 +51,22 @@ function latestCustomerTime(evidence: Evidence[]): string | null {
 export function formatLastUpdated(timestamp: string | null): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(timestamp ?? "");
   return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : "";
+}
+
+/**
+ * A Last updated cell as a comparable time ("2026-11-17 20:05"), or null if it can't be read.
+ * Reads the sheet's own format (17/11/2026 20:05, single digits allowed) and the ISO-style form
+ * Google Sheets may show after someone reformats the column (2026-11-17 20:05:00). Seconds are
+ * ignored: the Order Desk only writes minutes.
+ */
+export function lastUpdatedTime(cell: string): string | null {
+  const text = cell.trim();
+  const two = (n: string) => n.padStart(2, "0");
+  const uk = /^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(text);
+  if (uk) return `${uk[3]}-${two(uk[2])}-${two(uk[1])} ${two(uk[4])}:${uk[5]}`;
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::\d{2})?$/.exec(text);
+  if (iso) return `${iso[1]}-${two(iso[2])}-${two(iso[3])} ${two(iso[4])}:${iso[5]}`;
+  return null;
 }
 
 function lastUpdated(spec: OrderSpec): string | null {
@@ -91,14 +108,14 @@ export function sheetRow(order: Order): SheetRowResult {
   const warnings: string[] = [];
 
   let week = "";
-  let assumedYear: number | null = null;
+  let yearToConfirm: { year: number; reason: string } | null = null;
   const weekWording = confirmed(details.deliveryWeek);
   if (weekWording !== null) {
     const source = weekSource(weekWording, details.deliveryWeek.evidence);
     const converted = deliveryWeek(source.text, source.time);
     if (converted.ok) {
       week = converted.text;
-      if (converted.assumedYear) assumedYear = converted.year;
+      if (converted.yearCheck) yearToConfirm = { year: converted.year, reason: converted.yearCheck };
       warnings.push(...converted.warnings);
     } else {
       warnings.push(`Delivery week: “${weekWording}”. ${converted.problem}`);
@@ -128,5 +145,5 @@ export function sheetRow(order: Order): SheetRowResult {
     "Last updated": formatLastUpdated(lastUpdated(spec)),
   };
 
-  return { ok: true, cells: SHEET_COLUMNS.map((c) => values[c]), assumedYear, warnings };
+  return { ok: true, cells: SHEET_COLUMNS.map((c) => values[c]), yearToConfirm, warnings };
 }

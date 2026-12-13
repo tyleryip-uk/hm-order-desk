@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DELIVERY_WEEK_PROBLEMS, deliveryWeek, readSingleDate } from "./delivery-week";
+import { DELIVERY_WEEK_PROBLEMS, deliveryWeek, readSingleDate, YEAR_CHECKS } from "./delivery-week";
 
 const DANIEL_MESSAGE = "2026-11-26T19:22";
 
@@ -10,6 +10,7 @@ describe("deliveryWeek", () => {
       text: "w/c 18 Jan 2027",
       year: 2027,
       assumedYear: true,
+      yearCheck: YEAR_CHECKS.assumed,
       warnings: [],
     });
   });
@@ -37,9 +38,26 @@ describe("deliveryWeek", () => {
   });
 
   it("uses a year the customer gave, and doesn't mark it as assumed", () => {
-    expect(deliveryWeek("w/c 18 January 2027", DANIEL_MESSAGE)).toMatchObject({ ok: true, text: "w/c 18 Jan 2027", assumedYear: false });
+    expect(deliveryWeek("w/c 18 January 2027", DANIEL_MESSAGE)).toMatchObject({ ok: true, text: "w/c 18 Jan 2027", assumedYear: false, yearCheck: null });
     expect(deliveryWeek("18/1/27", DANIEL_MESSAGE)).toMatchObject({ ok: true, text: "w/c 18 Jan 2027", assumedYear: false });
     expect(deliveryWeek("January 18, 2028", null)).toMatchObject({ ok: true, text: "w/c 18 Jan 2028", assumedYear: false });
+  });
+
+  it("a year the customer gave that looks wrong must be confirmed, with the reason", () => {
+    // Before their message (probably a typo for 2027).
+    expect(deliveryWeek("w/c 18 January 2026", DANIEL_MESSAGE)).toMatchObject({ ok: true, year: 2026, yearCheck: YEAR_CHECKS.past });
+    // More than 2 years after their message.
+    expect(deliveryWeek("w/c 18 January 2029", DANIEL_MESSAGE)).toMatchObject({ ok: true, year: 2029, yearCheck: YEAR_CHECKS.farAhead });
+    // Up to 2 years ahead is fine.
+    expect(deliveryWeek("w/c 22 November 2028", DANIEL_MESSAGE)).toMatchObject({ ok: true, yearCheck: null });
+    // Without the message date there's nothing to compare with.
+    expect(deliveryWeek("w/c 18 January 2026", null)).toMatchObject({ ok: true, yearCheck: null });
+  });
+
+  it("an assumed 29 February: the next one if it's next year, otherwise left blank (never guessed)", () => {
+    expect(deliveryWeek("29 Feb", "2027-03-01T10:00")).toMatchObject({ ok: true, year: 2028 });
+    expect(deliveryWeek("29 Feb", "2028-01-10T10:00")).toMatchObject({ ok: true, year: 2028 });
+    expect(deliveryWeek("29 Feb", "2026-03-01T10:00")).toEqual({ ok: false, problem: DELIVERY_WEEK_PROBLEMS.badDate });
   });
 
   it("keeps a date that isn't a Monday, with a warning", () => {
@@ -48,6 +66,7 @@ describe("deliveryWeek", () => {
       text: "w/c 21 Jan 2027",
       year: 2027,
       assumedYear: true,
+      yearCheck: YEAR_CHECKS.assumed,
       warnings: ["21 Jan 2027 is a Thursday, not a Monday. Check which week the customer means."],
     });
   });
